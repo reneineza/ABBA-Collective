@@ -18,6 +18,7 @@ export default function AuthForm({ mode = 'login' }) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [fullName, setFullName] = useState('');
+  const [newsOptIn, setNewsOptIn] = useState(false); // marketing consent, unticked by default
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -93,6 +94,14 @@ export default function AuthForm({ mode = 'login' }) {
         if (!res.success) {
           setErrorMsg(res.error);
           return;
+        }
+        if (newsOptIn) {
+          // Consent is recorded even if this fails to reach Brevo; never block the sign-up on it
+          fetch('/api/newsletter', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'subscribe', email, name: fullName, source: 'signup' }),
+          }).catch(() => {});
         }
         setPassword('');
         if (res.needsConfirmation) {
@@ -275,6 +284,19 @@ export default function AuthForm({ mode = 'login' }) {
               <Lock size={16} className="absolute left-3 text-charcoal/40" />
             </div>
           </div>
+        )}
+
+        {mode === 'register' && (
+          <label className="flex items-start gap-2 text-[11px] text-charcoal/70 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={newsOptIn}
+              onChange={(e) => setNewsOptIn(e.target.checked)}
+              className="mt-0.5 accent-[#3B3418]"
+              disabled={loading}
+            />
+            <span>Email me about new collections, journal entries and offers. You can unsubscribe anytime.</span>
+          </label>
         )}
 
         <button
