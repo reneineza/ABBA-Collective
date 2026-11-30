@@ -200,6 +200,10 @@ ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS receipt_token TEXT;
 -- Discount code used at checkout and the amount it took off the goods
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS discount_code TEXT;
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS discount_amount NUMERIC(12, 2) DEFAULT 0 NOT NULL;
+-- Where the order came from, to limit how many orders one visitor can place
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS client_ip TEXT;
+CREATE INDEX IF NOT EXISTS orders_client_ip_created ON public.orders (client_ip, created_at);
+CREATE INDEX IF NOT EXISTS orders_email_created ON public.orders (lower(customer_email), created_at);
 
 -- 10. REVIEWS TABLE
 CREATE TABLE IF NOT EXISTS public.reviews (
@@ -568,16 +572,8 @@ CREATE TRIGGER roles_protect_system
   BEFORE DELETE ON public.roles
   FOR EACH ROW EXECUTE FUNCTION public.protect_system_roles();
 
--- True when the signed-in user has one of the given roles, e.g. public.has_role('admin', 'sales')
-CREATE OR REPLACE FUNCTION public.has_role(VARIADIC roles TEXT[])
-RETURNS BOOLEAN
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-  SELECT EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = ANY (roles));
-$$;
+-- Replaced by public.has_permission (editable roles)
+DROP FUNCTION IF EXISTS public.has_role(VARIADIC TEXT[]);
 
 -- Create a profile row for every new auth user.
 CREATE OR REPLACE FUNCTION public.handle_new_user()
@@ -1260,6 +1256,47 @@ CREATE TRIGGER orders_status_change
   BEFORE UPDATE OF status ON public.orders
   FOR EACH ROW EXECUTE FUNCTION public.handle_order_status_change();
 
+-- Staff may only move an order through its statuses; totals, items, customer details and
+-- receipt links can't be edited from the app (the owner and the server can still fix them)
+CREATE OR REPLACE FUNCTION public.protect_order_fields()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  IF current_user IN ('anon', 'authenticated') AND NOT public.is_admin()
+     AND (to_jsonb(NEW) - 'status') IS DISTINCT FROM (to_jsonb(OLD) - 'status') THEN
+    RAISE EXCEPTION 'Staff can only change the status of an order';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS orders_protect_fields ON public.orders;
+CREATE TRIGGER orders_protect_fields
+  BEFORE UPDATE ON public.orders
+  FOR EACH ROW EXECUTE FUNCTION public.protect_order_fields();
+
+-- Orders still unpaid (Pending) after the given time are cancelled, which returns their
+-- stock (see handle_order_status_change). Called by the order API before each checkout.
+CREATE OR REPLACE FUNCTION public.expire_unpaid_orders(older_than INTERVAL DEFAULT INTERVAL '24 hours')
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  expired INTEGER;
+BEGIN
+  UPDATE public.orders SET status = 'Cancelled'
+   WHERE status = 'Pending' AND created_at < NOW() - older_than;
+  GET DIAGNOSTICS expired = ROW_COUNT;
+  RETURN expired;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION public.expire_unpaid_orders(INTERVAL) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.expire_unpaid_orders(INTERVAL) TO service_role;
+
 -- REVIEWS: the database decides "verified purchase" (the reviewer has a non-cancelled
 -- order containing the product) and fills a display name, so neither can be faked.
 CREATE OR REPLACE FUNCTION public.prepare_review()
@@ -1639,13 +1676,15 @@ INSERT INTO public.site_settings (key, value) VALUES
   ('featured_collection', '"adoption"')
 ON CONFLICT (key) DO NOTHING;
 
--- STORAGE BUCKET CREATION
-INSERT INTO storage.buckets (id, name, public) VALUES ('product-images', 'product-images', true) ON CONFLICT (id) DO NOTHING;
-INSERT INTO storage.buckets (id, name, public) VALUES ('blog-images', 'blog-images', true) ON CONFLICT (id) DO NOTHING;
-INSERT INTO storage.buckets (id, name, public) VALUES ('avatars', 'avatars', true) ON CONFLICT (id) DO NOTHING;
+-- STORAGE BUCKET CREATION: public to read; only images up to 5 MB can be stored
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types) VALUES
+  ('product-images', 'product-images', true, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/avif']),
+  ('blog-images', 'blog-images', true, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/avif']),
+  ('avatars', 'avatars', true, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/avif'])
+ON CONFLICT (id) DO UPDATE SET file_size_limit = EXCLUDED.file_size_limit, allowed_mime_types = EXCLUDED.allowed_mime_types;
 
--- Storage: buckets are public to read; only admins upload product and blog images,
--- and each user manages files in their own avatars/<user id>/ folder.
+-- Storage: only staff upload product and blog images. Avatar uploads are closed until the
+-- site has a profile photo feature (anyone can register, so it would be open file hosting).
 DROP POLICY IF EXISTS "Admins manage site images" ON storage.objects;
 CREATE POLICY "Admins manage site images" ON storage.objects FOR ALL
   USING (bucket_id = 'blog-images' AND public.has_permission('content.manage'))
@@ -1655,9 +1694,6 @@ CREATE POLICY "Staff manage product images" ON storage.objects FOR ALL
   USING (bucket_id = 'product-images' AND public.has_permission('catalog.manage'))
   WITH CHECK (bucket_id = 'product-images' AND public.has_permission('catalog.manage'));
 DROP POLICY IF EXISTS "Users manage own avatar" ON storage.objects;
-CREATE POLICY "Users manage own avatar" ON storage.objects FOR ALL
-  USING (bucket_id = 'avatars' AND (storage.foldername(name))[1] = auth.uid()::text)
-  WITH CHECK (bucket_id = 'avatars' AND (storage.foldername(name))[1] = auth.uid()::text);
 
 -- To make your own account an admin, run once in the SQL editor (after signing up):
 --   UPDATE public.profiles SET role = 'admin' WHERE email = 'you@example.com';

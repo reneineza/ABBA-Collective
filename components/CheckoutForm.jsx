@@ -145,6 +145,7 @@ export default function CheckoutForm() {
       clearCart();
       const params = new URLSearchParams({ order: result.orderId });
       if (!user) params.set('token', result.receiptToken);
+      if (result.status === 'Pending') params.set('pending', '1');
       router.push(`/checkout/success?${params}`);
     } catch (err) {
       console.error('Order creation error:', err);

@@ -6,7 +6,7 @@ import { CartProvider } from '@/lib/context/CartContext';
 import { AuthProvider } from '@/lib/context/AuthContext';
 import { WishlistProvider } from '@/lib/context/WishlistContext';
 import { CatalogProvider } from '@/lib/context/CatalogContext';
-import { getOrganizationSchema } from '@/lib/seo/structuredData';
+import { getOrganizationSchema, toJsonLd } from '@/lib/seo/structuredData';
 import { SITE_URL } from '@/lib/config/site';
 
 export const metadata = {
@@ -43,7 +43,7 @@ export default function RootLayout({ children }) {
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(orgSchema) }}
+          dangerouslySetInnerHTML={{ __html: toJsonLd(orgSchema) }}
         />
       </head>
       <body className="bg-ivory text-charcoal font-sans flex flex-col min-h-screen antialiased selection:bg-gold selection:text-charcoal">
