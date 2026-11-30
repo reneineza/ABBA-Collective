@@ -6,7 +6,8 @@ import { fetchProductsByIds, stockFor } from '@/lib/catalog';
 import { getDeliveryFee } from '@/lib/utils/delivery';
 import { getProvinceForDistrict, isValidRwandaPhone, isPhoneOnNetwork, formatRwandaPhone } from '@/lib/utils/rwanda';
 import { createPayment } from '@/lib/payments/paymentService';
-import { sendOrderConfirmation } from '@/lib/email/emailService';
+import { sendOrderReceived } from '@/lib/email/emailService';
+import { subscribe, clientIp } from '@/lib/email/subscriptions';
 import { orderNumber, pointsForPurchase } from '@/lib/utils/orders';
 
 const PAYMENT_PROVIDERS = ['MTN MoMo', 'Airtel Money', 'Card'];
@@ -18,12 +19,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function fail(message, status = 400) {
   return NextResponse.json({ error: message }, { status });
-}
-
-// Vercel puts the visitor's address first in x-forwarded-for
-function clientIp(request) {
-  const forwarded = request.headers.get('x-forwarded-for');
-  return (forwarded ? forwarded.split(',')[0] : request.headers.get('x-real-ip') || '').trim().slice(0, 64) || null;
 }
 
 // Escapes LIKE wildcards so an email address is matched exactly (case-insensitively)
@@ -38,7 +33,7 @@ export async function POST(request) {
   } catch {
     return fail('Invalid request.');
   }
-  const { items, contact, shippingAddress, paymentProvider, momoNumber, discountCode } = body || {};
+  const { items, contact, shippingAddress, paymentProvider, momoNumber, discountCode, marketingOptIn } = body || {};
 
   if (!Array.isArray(items) || items.length === 0) return fail('Your bag is empty.');
 
@@ -221,7 +216,16 @@ export async function POST(request) {
     if (pointsError) console.error('Points insert failed:', pointsError.message);
   }
 
-  await sendOrderConfirmation({ order, customerEmail: email });
+  // The customer ticked "email me news and offers" at checkout
+  if (marketingOptIn === true) {
+    try {
+      await subscribe(admin, { email, fullName: order.customer_name, userId: user?.id, source: 'checkout', ip });
+    } catch (err) {
+      console.error('Newsletter sign-up at checkout failed:', err.message);
+    }
+  }
+
+  await sendOrderReceived({ order, origin: new URL(request.url).origin });
 
   return NextResponse.json({ orderId, receiptToken, total, status: order.status });
 }

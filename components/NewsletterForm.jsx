@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import { ArrowRight, Check, Loader2 } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
 
 export default function NewsletterForm({ darkTheme = false }) {
   const [email, setEmail] = useState('');
@@ -21,14 +20,15 @@ export default function NewsletterForm({ darkTheme = false }) {
     setMessage('');
 
     try {
-      const supabase = createClient();
-      const { error } = await supabase
-        .from('newsletter_subscribers')
-        .insert([{ email: email.trim().toLowerCase() }]);
-
-      // 23505 = already subscribed, which is fine to treat as success
-      if (error && error.code !== '23505') {
-        throw error;
+      // The server records consent and adds the address to the Brevo list
+      const res = await fetch('/api/newsletter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'subscribe', email: email.trim(), source: 'footer' }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Subscription failed');
       }
 
       setStatus('success');
@@ -37,7 +37,7 @@ export default function NewsletterForm({ darkTheme = false }) {
     } catch (err) {
       console.error('Newsletter subscription failed:', err.message);
       setStatus('error');
-      setMessage('We could not subscribe you right now. Please try again in a moment.');
+      setMessage(err.message && err.message !== 'Subscription failed' ? err.message : 'We could not subscribe you right now. Please try again in a moment.');
     }
   };
 

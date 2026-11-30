@@ -44,8 +44,9 @@ INSERT INTO public.permissions (key, label, area, implies, sort_order) VALUES
   ('customers.view', 'See the customer directory', 'Website', '{}', 60),
   ('reviews.manage', 'Approve, hide and delete reviews', 'Website', '{}', 61),
   ('content.manage', 'Edit the journal, announcement bar and featured collection', 'Website', '{}', 62),
-  ('newsletter.manage', 'See and export newsletter subscribers', 'Website', '{}', 63),
-  ('marketing.manage', 'Create discount codes and sales (price promotions)', 'Website', '{}', 64)
+  ('newsletter.manage', 'See and manage newsletter subscribers', 'Website', '{}', 63),
+  ('marketing.manage', 'Create discount codes and sales (price promotions)', 'Website', '{}', 64),
+  ('campaigns.send', 'Write and send email campaigns to subscribers', 'Website', '{newsletter.manage}', 65)
 ON CONFLICT (key) DO UPDATE SET label = EXCLUDED.label, area = EXCLUDED.area, implies = EXCLUDED.implies, sort_order = EXCLUDED.sort_order;
 
 -- Roles. 'admin' (Owner) always has every permission and is the only role that manages
@@ -274,6 +275,28 @@ CREATE TABLE IF NOT EXISTS public.notification_preferences (
 CREATE TABLE IF NOT EXISTS public.newsletter_subscribers (
   id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
   email TEXT NOT NULL UNIQUE,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+-- Marketing consent: who agreed, when (created_at), where on the site, and whether they
+-- later unsubscribed. Subscribers are synced to Brevo by the server (lib/email/brevo.js).
+ALTER TABLE public.newsletter_subscribers ADD COLUMN IF NOT EXISTS full_name TEXT;
+ALTER TABLE public.newsletter_subscribers ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL;
+ALTER TABLE public.newsletter_subscribers ADD COLUMN IF NOT EXISTS source TEXT DEFAULT 'footer' NOT NULL;
+ALTER TABLE public.newsletter_subscribers ADD COLUMN IF NOT EXISTS consent_ip TEXT;
+ALTER TABLE public.newsletter_subscribers ADD COLUMN IF NOT EXISTS unsubscribed_at TIMESTAMPTZ;
+ALTER TABLE public.newsletter_subscribers ADD COLUMN IF NOT EXISTS brevo_synced_at TIMESTAMPTZ;
+
+-- Email campaigns sent from the admin panel through Brevo (who sent what, to whom)
+CREATE TABLE IF NOT EXISTS public.email_campaigns (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  brevo_campaign_id BIGINT,
+  name TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  audience JSONB DEFAULT '{}' NOT NULL,
+  recipients INTEGER DEFAULT 0 NOT NULL,
+  status TEXT DEFAULT 'sent' NOT NULL CHECK (status IN ('sent', 'scheduled', 'failed')),
+  scheduled_at TIMESTAMPTZ,
+  sent_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -1372,6 +1395,7 @@ ALTER TABLE public.ambassadors ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.referrals ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notification_preferences ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.newsletter_subscribers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.email_campaigns ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.wishlist_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.journal_posts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.site_settings ENABLE ROW LEVEL SECURITY;
@@ -1567,9 +1591,11 @@ CREATE POLICY "Owner manages roles" ON public.roles FOR ALL USING (public.is_adm
 DROP POLICY IF EXISTS "Permissions are readable" ON public.permissions;
 CREATE POLICY "Permissions are readable" ON public.permissions FOR SELECT USING (true);
 
--- Newsletter: anyone can subscribe; only admins can read or manage the list
+-- Newsletter: sign-ups go through the server (/api/newsletter, rate limited and synced
+-- to Brevo); staff with the newsletter permission read and manage the list
 DROP POLICY IF EXISTS "Anyone can subscribe" ON public.newsletter_subscribers;
-CREATE POLICY "Anyone can subscribe" ON public.newsletter_subscribers FOR INSERT WITH CHECK (true);
+DROP POLICY IF EXISTS "Newsletter team views campaigns" ON public.email_campaigns;
+CREATE POLICY "Newsletter team views campaigns" ON public.email_campaigns FOR SELECT USING (public.has_permission('newsletter.manage'));
 DROP POLICY IF EXISTS "Admins manage subscribers" ON public.newsletter_subscribers;
 CREATE POLICY "Admins manage subscribers" ON public.newsletter_subscribers FOR ALL USING (public.has_permission('newsletter.manage')) WITH CHECK (public.has_permission('newsletter.manage'));
 

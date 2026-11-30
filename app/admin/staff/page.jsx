@@ -137,7 +137,12 @@ function StaffTab({ staff, staffRoles, roleName, userId, reload, setMessage }) {
       const result = await staffApi({ action: 'add', email: form.email, fullName: form.fullName, role: chosenRole });
       if (result.link) {
         setLink({ name: result.name, url: result.link });
-        setMessage({ type: 'success', text: `Account created for ${result.name} as ${result.roleName}. Send them the setup link below.` });
+        setMessage({
+          type: 'success',
+          text: result.emailed
+            ? `Account created for ${result.name} as ${result.roleName}. We emailed them the setup link; you can also send it yourself below.`
+            : `Account created for ${result.name} as ${result.roleName}. Send them the setup link below.`,
+        });
       } else {
         setMessage({
           type: 'success',

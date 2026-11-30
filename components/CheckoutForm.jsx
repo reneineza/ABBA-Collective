@@ -30,6 +30,7 @@ export default function CheckoutForm() {
   const [email, setEmail] = useState(user?.email || profile?.email || '');
   const [fullName, setFullName] = useState(profile?.full_name || '');
   const [phone, setPhone] = useState(profile?.phone || '');
+  const [newsOptIn, setNewsOptIn] = useState(false); // marketing consent, unticked by default
 
   const [shippingAddress, setShippingAddress] = useState({
     first_name: profile?.full_name ? profile.full_name.split(' ')[0] : '',
@@ -127,6 +128,7 @@ export default function CheckoutForm() {
           paymentProvider,
           momoNumber: isMobileMoney ? momoNumber : undefined,
           discountCode: discount?.code,
+          marketingOptIn: newsOptIn,
         }),
       });
       const result = await res.json().catch(() => ({}));
@@ -228,6 +230,15 @@ export default function CheckoutForm() {
                   )}
                 </div>
               </div>
+              <label className="flex items-start gap-2 text-[11px] text-charcoal/70 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={newsOptIn}
+                  onChange={(e) => setNewsOptIn(e.target.checked)}
+                  className="mt-0.5 accent-[#3B3418]"
+                />
+                <span>Email me about new collections and offers. You can unsubscribe anytime.</span>
+              </label>
             </div>
             <div className="flex justify-end pt-2">
               <button

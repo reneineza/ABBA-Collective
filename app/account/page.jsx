@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import ProfileForm from '@/components/ProfileForm';
+import EmailPreferences from '@/components/EmailPreferences';
 import AddressBook from '@/components/AddressBook';
 import OrderCard from '@/components/OrderCard';
 import Button from '@/components/Button';
@@ -98,7 +99,12 @@ export default function AccountPage() {
         </div>
 
         {/* Tab Panels */}
-        {activeTab === 'profile' && <ProfileForm />}
+        {activeTab === 'profile' && (
+          <div className="space-y-6">
+            <ProfileForm />
+            <EmailPreferences />
+          </div>
+        )}
 
         {activeTab === 'orders' && (
           <div className="space-y-6">

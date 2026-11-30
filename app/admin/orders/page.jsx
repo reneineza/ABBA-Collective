@@ -5,7 +5,6 @@ import DataTable from '@/components/admin/DataTable';
 import OrderStatusBadge from '@/components/admin/OrderStatusBadge';
 import { getBrowserClient } from '@/lib/supabase';
 import { orderNumber } from '@/lib/utils/orders';
-import { sendShippingUpdate } from '@/lib/email/emailService';
 import { formatCurrency } from '@/lib/utils/formatCurrency';
 import { ShoppingBag, Eye, Search } from 'lucide-react';
 import Link from 'next/link';
@@ -15,6 +14,7 @@ export default function AdminOrdersPage() {
   const [search, setSearch] = useState('');
 
   const [loadError, setLoadError] = useState('');
+  const [notice, setNotice] = useState('');
 
   // Admins can read every order (database policy "Admins manage orders")
   useEffect(() => {
@@ -32,17 +32,20 @@ export default function AdminOrdersPage() {
     const previous = orders;
     setOrders(orders.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o)));
 
-    const { error } = await getBrowserClient().from('orders').update({ status: newStatus }).eq('id', orderId);
-    if (error) {
+    // The server applies the change (with the database's rules) and emails the customer
+    const res = await fetch(`/api/orders/${orderId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: newStatus }),
+    });
+    const result = await res.json().catch(() => ({}));
+    if (!res.ok) {
       setOrders(previous);
-      setLoadError('Could not update the order status: ' + error.message);
+      setLoadError('Could not update the order status: ' + (result.error || res.statusText));
       return;
     }
-
-    const targetOrder = orders.find((o) => o.id === orderId);
-    if (targetOrder?.customer_email) {
-      await sendShippingUpdate({ order: targetOrder, status: newStatus, customerEmail: targetOrder.customer_email });
-    }
+    setLoadError('');
+    setNotice(result.emailed ? `Status set to ${newStatus}; the customer was emailed.` : `Status set to ${newStatus}.`);
   };
 
   const query = search.toLowerCase();
@@ -142,6 +145,7 @@ export default function AdminOrdersPage() {
         </div>
       </div>
 
+      {notice && !loadError && <div className="p-3 bg-olive/30 border border-gold/30 text-gold text-xs rounded-sm">{notice}</div>}
       {loadError && (
         <div className="p-3 bg-red-900/20 border border-red-500/30 text-red-300 text-xs rounded-sm">{loadError}</div>
       )}

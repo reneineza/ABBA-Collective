@@ -36,7 +36,7 @@ export default function AdminSidebar({ open = false, onClose = () => {} }) {
     { name: 'Discounts & Sales', href: '/admin/promotions', icon: Percent },
     { name: 'Marketing', href: '/admin/marketing', icon: Megaphone },
     { name: 'Journal CMS', href: '/admin/blog', icon: FileText },
-    { name: 'Newsletter', href: '/admin/newsletter', icon: Mail },
+    { name: 'Email Marketing', href: '/admin/newsletter', icon: Mail },
     { name: 'Staff & Roles', href: '/admin/staff', icon: UserCog },
   ].filter((item) => canAccessPage(profile, item.href));
 

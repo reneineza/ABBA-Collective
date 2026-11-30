@@ -2,12 +2,14 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { OWNER_ROLE } from '@/lib/roles';
+import { sendStaffInvite } from '@/lib/email/emailService';
 
 // Owner-only staff management that needs the secret key:
 //   { action: 'add', email, fullName, role }  gives an account a staff role, creating the
 //     account first if needed, and returns a one-time link for them to choose a password
 //   { action: 'link', userId }                returns a fresh password-setup link
-// Links are returned to the owner to pass on (e.g. by WhatsApp); no email is sent.
+// Links are returned to the owner to pass on (e.g. by WhatsApp); new staff also get the
+// link by email when Brevo is connected.
 const fail = (message, status = 400) => NextResponse.json({ error: message }, { status });
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -81,5 +83,7 @@ export async function POST(request) {
   const { error: roleError } = await admin.from('profiles').update(changes).eq('id', account.id);
   if (roleError) return fail('Could not set the role: ' + roleError.message, 500);
 
-  return NextResponse.json({ created: Boolean(link), link, name: account.full_name || fullName || email, roleName: role.name });
+  const name = account.full_name || fullName || email;
+  const invite = link ? await sendStaffInvite({ email, name: account.full_name || fullName, roleName: role.name, link }) : null;
+  return NextResponse.json({ created: Boolean(link), link, name, roleName: role.name, emailed: Boolean(invite?.sent) });
 }
