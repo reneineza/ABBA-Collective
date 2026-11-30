@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { safeJsonParse } from '@/lib/utils/json';
+import { useCatalog } from '@/lib/context/CatalogContext';
 
 const CartContext = createContext(null);
 
@@ -35,6 +36,23 @@ export function CartProvider({ children }) {
       }
     }
   }, [cart, isInitialized]);
+
+  // Keep bag prices in line with the catalogue, e.g. when a sale starts or ends after an
+  // item was added. Checkout charges the current price either way.
+  const { allProducts } = useCatalog();
+  useEffect(() => {
+    if (!isInitialized || allProducts.length === 0) return;
+    setCart((prevCart) => {
+      let changed = false;
+      const next = prevCart.map((item) => {
+        const product = allProducts.find((p) => p.id === item.productId);
+        if (!product || product.price === item.price) return item;
+        changed = true;
+        return { ...item, price: product.price };
+      });
+      return changed ? next : prevCart;
+    });
+  }, [allProducts, isInitialized]);
 
   const openCart = () => setIsOpen(true);
   const closeCart = () => setIsOpen(false);

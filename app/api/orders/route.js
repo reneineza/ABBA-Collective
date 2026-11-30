@@ -26,7 +26,7 @@ export async function POST(request) {
   } catch {
     return fail('Invalid request.');
   }
-  const { items, contact, shippingAddress, paymentProvider, momoNumber } = body || {};
+  const { items, contact, shippingAddress, paymentProvider, momoNumber, discountCode } = body || {};
 
   if (!Array.isArray(items) || items.length === 0) return fail('Your bag is empty.');
 
@@ -84,9 +84,27 @@ export async function POST(request) {
     return fail(`Please enter a valid ${paymentProvider} number.`);
   }
 
+  // Prices above already include any running sale (worked out by the database)
   const subtotal = lineItems.reduce((sum, line) => sum + line.price * line.quantity, 0);
-  const shippingFee = getDeliveryFee(subtotal, district);
-  const total = subtotal + shippingFee;
+
+  // A discount code comes off the goods; delivery is charged on what's left
+  let discount = { code: null, amount: 0 };
+  if (String(discountCode || '').trim()) {
+    const { data: check, error: codeError } = await admin.rpc('check_discount_code', {
+      p_code: String(discountCode).slice(0, 40),
+      p_subtotal: subtotal,
+      p_email: email,
+    });
+    if (codeError) {
+      console.error('Discount code check failed:', codeError.message);
+      return fail('Checkout is temporarily unavailable. Please try again shortly.', 503);
+    }
+    if (!check?.ok) return fail(check?.error || 'This discount code is not valid.', 409);
+    discount = { code: check.code, amount: Number(check.discount) };
+  }
+  const goodsTotal = subtotal - discount.amount;
+  const shippingFee = getDeliveryFee(goodsTotal, district);
+  const total = goodsTotal + shippingFee;
 
   // Signed-in customer (optional: guests can check out too)
   const supabase = await createClient();
@@ -127,6 +145,8 @@ export async function POST(request) {
     status: payment.status === 'Completed' ? 'Confirmed' : 'Pending',
     items: lineItems,
     subtotal,
+    discount_code: discount.code,
+    discount_amount: discount.amount,
     shipping_fee: shippingFee,
     total_amount: total,
     currency: 'RWF',
@@ -160,7 +180,7 @@ export async function POST(request) {
   }
 
   // Loyalty points for signed-in customers
-  const points = pointsForPurchase(subtotal);
+  const points = pointsForPurchase(goodsTotal);
   if (user && points > 0) {
     const { error: pointsError } = await admin.from('loyalty_points').insert({
       user_id: user.id,

@@ -8,9 +8,10 @@ import { trackCheckoutStarted, trackPurchase } from '@/lib/analytics/analyticsSe
 import { formatCurrency } from '@/lib/utils/formatCurrency';
 import { getDeliveryFee, getDeliveryZone } from '@/lib/utils/delivery';
 import { isValidRwandaPhone, isPhoneOnNetwork } from '@/lib/utils/rwanda';
-import { Lock, ArrowRight, ArrowLeft, CreditCard, Smartphone, Loader2 } from 'lucide-react';
+import { Lock, ArrowRight, ArrowLeft, CreditCard, Smartphone, Loader2, Tag, X } from 'lucide-react';
 import AddressForm from './AddressForm';
 import { listAddresses, saveAddress } from '@/lib/addresses';
+import { getBrowserClient } from '@/lib/supabase';
 
 const PAYMENT_METHODS = [
   { id: 'MTN MoMo', label: 'MTN MoMo', hint: '078 / 079', icon: Smartphone },
@@ -61,9 +62,37 @@ export default function CheckoutForm() {
   const [momoNumber, setMomoNumber] = useState(profile?.phone || '');
   const [paymentError, setPaymentError] = useState('');
 
+  // Discount code: previewed here, checked again by the server when the order is placed
+  const [codeInput, setCodeInput] = useState('');
+  const [discount, setDiscount] = useState(null); // { code, amount, description }
+  const [codeError, setCodeError] = useState('');
+  const [checkingCode, setCheckingCode] = useState(false);
+
+  const applyCode = async (code) => {
+    if (!code.trim()) return;
+    setCheckingCode(true);
+    setCodeError('');
+    const { data, error } = await getBrowserClient().rpc('check_discount_code', { p_code: code, p_subtotal: cartTotal, p_email: email || null });
+    setCheckingCode(false);
+    if (error || !data?.ok) {
+      setDiscount(null);
+      setCodeError(data?.error || 'Could not check the code. Please try again.');
+      return;
+    }
+    setDiscount({ code: data.code, amount: Number(data.discount), description: data.description });
+    setCodeInput('');
+  };
+
+  // The discount depends on the bag total, so check the code again when the bag changes
+  useEffect(() => {
+    if (discount) applyCode(discount.code);
+  }, [cartTotal]);
+
+  const discountAmount = discount?.amount || 0;
+  const goodsTotal = cartTotal - discountAmount;
   const hasDistrict = Boolean(shippingAddress.district);
-  const shippingCost = getDeliveryFee(cartTotal, shippingAddress.district);
-  const grandTotal = cartTotal + (hasDistrict ? shippingCost : 0);
+  const shippingCost = getDeliveryFee(goodsTotal, shippingAddress.district);
+  const grandTotal = goodsTotal + (hasDistrict ? shippingCost : 0);
   const isMobileMoney = paymentProvider !== 'Card';
 
   const handleProceedToPayment = () => {
@@ -97,6 +126,7 @@ export default function CheckoutForm() {
           shippingAddress,
           paymentProvider,
           momoNumber: isMobileMoney ? momoNumber : undefined,
+          discountCode: discount?.code,
         }),
       });
       const result = await res.json().catch(() => ({}));
@@ -455,12 +485,56 @@ export default function CheckoutForm() {
           ))}
         </div>
 
+        {/* Discount code */}
+        <div className="space-y-2 border-t border-ivory/10 pt-4">
+          {discount ? (
+            <div className="flex justify-between items-center text-xs text-gold">
+              <span className="flex items-center gap-1.5">
+                <Tag size={13} /> <strong>{discount.code}</strong>
+                {discount.description && <span className="text-ivory/60">· {discount.description}</span>}
+              </span>
+              <button type="button" onClick={() => setDiscount(null)} className="text-ivory/50 hover:text-ivory" title="Remove code">
+                <X size={14} />
+              </button>
+            </div>
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                applyCode(codeInput);
+              }}
+              className="flex gap-2"
+            >
+              <input
+                value={codeInput}
+                onChange={(e) => setCodeInput(e.target.value)}
+                placeholder="Discount code"
+                className="flex-1 p-2.5 text-xs uppercase bg-charcoal-light border border-ivory/20 text-ivory placeholder:normal-case placeholder:text-ivory/40 focus:outline-none focus:border-gold rounded-sm"
+              />
+              <button
+                type="submit"
+                disabled={checkingCode || !codeInput.trim()}
+                className="px-4 text-[10px] uppercase tracking-widest font-bold border border-gold text-gold hover:bg-gold hover:text-charcoal disabled:opacity-40 rounded-sm"
+              >
+                {checkingCode ? '…' : 'Apply'}
+              </button>
+            </form>
+          )}
+          {codeError && <p className="text-[11px] text-red-300">{codeError}</p>}
+        </div>
+
         {/* Pricing Subtotal */}
         <div className="space-y-2 text-xs border-t border-ivory/10 pt-4">
           <div className="flex justify-between text-ivory/80">
             <span>Subtotal</span>
             <span>{formatCurrency(cartTotal)}</span>
           </div>
+          {discountAmount > 0 && (
+            <div className="flex justify-between text-gold">
+              <span>Discount ({discount.code})</span>
+              <span>-{formatCurrency(discountAmount)}</span>
+            </div>
+          )}
           <div className="flex justify-between text-ivory/80">
             <span>Delivery</span>
             <span>

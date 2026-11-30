@@ -103,7 +103,13 @@ export default function ProductCard({ product }) {
         {/* Price & Variant Stock Indicator */}
         <div className="pt-2 border-t border-charcoal/10 flex items-center justify-between">
           <span className="font-bold text-charcoal text-sm tracking-wide">
+            {product.sale && (
+              <span className="mr-2 text-charcoal/40 line-through font-normal text-xs">{formatPrice(product.list_price)}</span>
+            )}
             {formatPrice(product.price)}
+            {product.sale && (
+              <span className="ml-2 text-[10px] font-semibold text-red-700 bg-red-700/10 px-1.5 py-0.5 rounded-sm">-{product.sale.percent_off}%</span>
+            )}
           </span>
 
           <span className="text-[10px] uppercase tracking-wider text-charcoal/50 font-medium">

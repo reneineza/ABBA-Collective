@@ -44,7 +44,8 @@ INSERT INTO public.permissions (key, label, area, implies, sort_order) VALUES
   ('customers.view', 'See the customer directory', 'Website', '{}', 60),
   ('reviews.manage', 'Approve, hide and delete reviews', 'Website', '{}', 61),
   ('content.manage', 'Edit the journal, announcement bar and featured collection', 'Website', '{}', 62),
-  ('newsletter.manage', 'See and export newsletter subscribers', 'Website', '{}', 63)
+  ('newsletter.manage', 'See and export newsletter subscribers', 'Website', '{}', 63),
+  ('marketing.manage', 'Create discount codes and sales (price promotions)', 'Website', '{}', 64)
 ON CONFLICT (key) DO UPDATE SET label = EXCLUDED.label, area = EXCLUDED.area, implies = EXCLUDED.implies, sort_order = EXCLUDED.sort_order;
 
 -- Roles. 'admin' (Owner) always has every permission and is the only role that manages
@@ -196,6 +197,9 @@ ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS customer_name TEXT;
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS customer_email TEXT;
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS customer_phone TEXT;
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS receipt_token TEXT;
+-- Discount code used at checkout and the amount it took off the goods
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS discount_code TEXT;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS discount_amount NUMERIC(12, 2) DEFAULT 0 NOT NULL;
 
 -- 10. REVIEWS TABLE
 CREATE TABLE IF NOT EXISTS public.reviews (
@@ -302,6 +306,46 @@ CREATE TABLE IF NOT EXISTS public.site_settings (
   key TEXT PRIMARY KEY,
   value JSONB NOT NULL,
   updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- SALES (price promotions): a percentage off everything, a collection, a category or
+-- chosen products, for a period. The best running promotion sets a product's price.
+CREATE TABLE IF NOT EXISTS public.promotions (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  name TEXT NOT NULL,
+  percent_off INTEGER NOT NULL CHECK (percent_off BETWEEN 1 AND 90),
+  applies_to TEXT DEFAULT 'all' NOT NULL CHECK (applies_to IN ('all', 'collection', 'category', 'products')),
+  collection_id UUID REFERENCES public.collections(id) ON DELETE CASCADE,
+  category_id UUID REFERENCES public.categories(id) ON DELETE CASCADE,
+  product_ids UUID[] DEFAULT '{}' NOT NULL,
+  starts_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+  ends_at TIMESTAMPTZ,
+  active BOOLEAN DEFAULT TRUE NOT NULL,
+  created_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  CHECK (ends_at IS NULL OR ends_at > starts_at),
+  CHECK (applies_to <> 'collection' OR collection_id IS NOT NULL),
+  CHECK (applies_to <> 'category' OR category_id IS NOT NULL),
+  CHECK (applies_to <> 'products' OR cardinality(product_ids) > 0)
+);
+
+-- DISCOUNT CODES entered at checkout: a percentage or a fixed amount off the goods
+CREATE TABLE IF NOT EXISTS public.discount_codes (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  code TEXT UNIQUE NOT NULL CHECK (code ~ '^[A-Z0-9_-]{3,30}$'),
+  description TEXT,
+  kind TEXT NOT NULL CHECK (kind IN ('percent', 'amount')),
+  value NUMERIC(12, 2) NOT NULL CHECK (value > 0),
+  min_subtotal NUMERIC(12, 2) DEFAULT 0 NOT NULL CHECK (min_subtotal >= 0),
+  starts_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+  ends_at TIMESTAMPTZ,
+  max_uses INTEGER CHECK (max_uses > 0),
+  once_per_customer BOOLEAN DEFAULT FALSE NOT NULL,
+  active BOOLEAN DEFAULT TRUE NOT NULL,
+  created_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  CHECK (kind <> 'percent' OR value <= 90),
+  CHECK (ends_at IS NULL OR ends_at > starts_at)
 );
 
 -- 20. STOCK LEDGER & COSTS (back office)
@@ -969,6 +1013,7 @@ BEGIN
     IF v_stock < qty THEN
       RAISE EXCEPTION 'OUT_OF_STOCK:% (%, %) has only % left', v_name, v_color, v_size, GREATEST(v_stock, 0);
     END IF;
+    v_price := public.selling_price(v_product); -- includes any sale running now
 
     INSERT INTO public.store_sale_items (sale_id, variant_id, product_id, product_name, color, size, quantity, unit_price)
     VALUES (new_sale, v_id, v_product, v_name, v_color, v_size, qty, v_price);
@@ -1045,6 +1090,131 @@ REVOKE EXECUTE ON FUNCTION public.set_variant_cost(UUID, NUMERIC) FROM PUBLIC, a
 GRANT EXECUTE ON FUNCTION public.record_store_sale(TEXT, TEXT, TEXT, NUMERIC, TEXT, JSONB) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.delete_store_sale(UUID) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.set_variant_cost(UUID, NUMERIC) TO authenticated;
+
+-- Codes are stored in capitals without spaces, so "noel10 " and "NOEL10" are the same code
+CREATE OR REPLACE FUNCTION public.normalize_discount_code()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  NEW.code := upper(regexp_replace(NEW.code, '\s', '', 'g'));
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS discount_codes_normalize ON public.discount_codes;
+CREATE TRIGGER discount_codes_normalize
+  BEFORE INSERT OR UPDATE ON public.discount_codes
+  FOR EACH ROW EXECUTE FUNCTION public.normalize_discount_code();
+
+-- The sale running on a product right now (best percentage wins), or NULL.
+-- Readable as a column of products in the API: products?select=*,current_sale
+CREATE OR REPLACE FUNCTION public.current_sale(p public.products)
+RETURNS JSONB
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT jsonb_build_object(
+           'promotion_id', pr.id,
+           'name', pr.name,
+           'percent_off', pr.percent_off,
+           'ends_at', pr.ends_at,
+           'price', ROUND(p.price * (100 - pr.percent_off) / 100)
+         )
+    FROM public.promotions pr
+   WHERE pr.active
+     AND pr.starts_at <= NOW()
+     AND (pr.ends_at IS NULL OR pr.ends_at > NOW())
+     AND (pr.applies_to = 'all'
+          OR (pr.applies_to = 'collection' AND pr.collection_id = p.collection_id)
+          OR (pr.applies_to = 'category' AND pr.category_id = p.category_id)
+          OR (pr.applies_to = 'products' AND p.id = ANY (pr.product_ids)))
+   ORDER BY pr.percent_off DESC, pr.created_at
+   LIMIT 1;
+$$;
+
+-- What a product sells for right now: the sale price if a sale is running
+CREATE OR REPLACE FUNCTION public.selling_price(product UUID)
+RETURNS NUMERIC
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT COALESCE((public.current_sale(p) ->> 'price')::NUMERIC, p.price)
+    FROM public.products p
+   WHERE p.id = product;
+$$;
+
+-- Checks a discount code against a goods subtotal. Used by checkout to preview the
+-- discount and by the order API (with the customer's email) before saving an order.
+CREATE OR REPLACE FUNCTION public.check_discount_code(p_code TEXT, p_subtotal NUMERIC, p_email TEXT DEFAULT NULL)
+RETURNS JSONB
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  d public.discount_codes;
+  used INTEGER;
+  amount NUMERIC;
+BEGIN
+  SELECT * INTO d FROM public.discount_codes WHERE code = upper(regexp_replace(COALESCE(p_code, ''), '\s', '', 'g'));
+  IF NOT FOUND OR NOT d.active OR d.starts_at > NOW() THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'This discount code is not valid.');
+  END IF;
+  IF d.ends_at IS NOT NULL AND d.ends_at <= NOW() THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'This discount code has expired.');
+  END IF;
+  IF COALESCE(p_subtotal, 0) < d.min_subtotal THEN
+    RETURN jsonb_build_object('ok', false, 'error',
+      'This code needs an order of at least ' || to_char(d.min_subtotal, 'FM999,999,999') || ' RWF.');
+  END IF;
+  IF d.max_uses IS NOT NULL THEN
+    SELECT count(*) INTO used FROM public.orders WHERE discount_code = d.code AND status <> 'Cancelled';
+    IF used >= d.max_uses THEN
+      RETURN jsonb_build_object('ok', false, 'error', 'This discount code has been fully used.');
+    END IF;
+  END IF;
+  IF d.once_per_customer AND NULLIF(TRIM(p_email), '') IS NOT NULL AND EXISTS (
+    SELECT 1 FROM public.orders
+     WHERE discount_code = d.code AND status <> 'Cancelled' AND lower(customer_email) = lower(TRIM(p_email))
+  ) THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'You have already used this discount code.');
+  END IF;
+
+  amount := CASE WHEN d.kind = 'percent' THEN ROUND(p_subtotal * d.value / 100) ELSE LEAST(d.value, p_subtotal) END;
+  RETURN jsonb_build_object('ok', true, 'code', d.code, 'discount', amount, 'description', d.description,
+                            'kind', d.kind, 'value', d.value);
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.check_discount_code(TEXT, NUMERIC, TEXT) TO anon, authenticated;
+
+-- How often each code was used (orders not cancelled) and what it gave away
+CREATE OR REPLACE FUNCTION public.discount_code_stats()
+RETURNS TABLE (code TEXT, uses BIGINT, discount_total NUMERIC)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF NOT public.has_permission('marketing.manage') THEN
+    RAISE EXCEPTION 'You do not have permission to see discount codes';
+  END IF;
+  RETURN QUERY
+    SELECT o.discount_code, count(*), COALESCE(sum(o.discount_amount), 0)
+      FROM public.orders o
+     WHERE o.discount_code IS NOT NULL AND o.status <> 'Cancelled'
+     GROUP BY o.discount_code;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION public.discount_code_stats() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.discount_code_stats() TO authenticated;
 
 -- Expenses: record who last edited an entry and when (only the owner can edit)
 CREATE OR REPLACE FUNCTION public.stamp_expense_edit()
@@ -1168,6 +1338,8 @@ ALTER TABLE public.newsletter_subscribers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.wishlist_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.journal_posts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.site_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.promotions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.discount_codes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.variant_costs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.stock_purchases ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.stock_purchase_items ENABLE ROW LEVEL SECURITY;
@@ -1305,6 +1477,14 @@ DROP POLICY IF EXISTS "Admins manage journal" ON public.journal_posts;
 CREATE POLICY "Admins manage journal" ON public.journal_posts FOR ALL USING (public.has_permission('content.manage')) WITH CHECK (public.has_permission('content.manage'));
 
 -- Site settings: public read (the site shows them), admin write
+-- Sales: running ones are public (the shop shows them); discount codes are staff-only
+DROP POLICY IF EXISTS "Running sales are public" ON public.promotions;
+CREATE POLICY "Running sales are public" ON public.promotions FOR SELECT USING (active OR public.has_permission('marketing.manage'));
+DROP POLICY IF EXISTS "Marketing manages sales" ON public.promotions;
+CREATE POLICY "Marketing manages sales" ON public.promotions FOR ALL USING (public.has_permission('marketing.manage')) WITH CHECK (public.has_permission('marketing.manage'));
+DROP POLICY IF EXISTS "Marketing manages discount codes" ON public.discount_codes;
+CREATE POLICY "Marketing manages discount codes" ON public.discount_codes FOR ALL USING (public.has_permission('marketing.manage')) WITH CHECK (public.has_permission('marketing.manage'));
+
 DROP POLICY IF EXISTS "Site settings are public" ON public.site_settings;
 CREATE POLICY "Site settings are public" ON public.site_settings FOR SELECT USING (true);
 DROP POLICY IF EXISTS "Admins manage site settings" ON public.site_settings;
