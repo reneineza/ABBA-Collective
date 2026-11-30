@@ -3,32 +3,37 @@
 import React, { useState } from 'react';
 import Button from '@/components/Button';
 import { useAuth } from '@/lib/context/AuthContext';
-import { Users, Award, Copy, Check, Share2, ArrowRight } from 'lucide-react';
-import { SITE_URL } from '@/lib/config/site';
+import { Users, Award, Check, Share2, ArrowRight, Loader2 } from 'lucide-react';
 
 export default function AmbassadorPage() {
   const { profile } = useAuth();
-  const [copied, setCopied] = useState(false);
   const [applicantName, setApplicantName] = useState(profile?.full_name || '');
   const [applicantEmail, setApplicantEmail] = useState(profile?.email || '');
   const [socialHandle, setSocialHandle] = useState('');
+  const [motivation, setMotivation] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
 
-  const referralCode = profile?.full_name 
-    ? `ABBA-${profile.full_name.split(' ')[0].toUpperCase()}-2026` 
-    : 'ABBA-AMBASSADOR-2026';
-
-  const referralLink = `${SITE_URL}/register?ref=${referralCode}`;
-
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(referralLink);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 3000);
-  };
-
-  const handleApply = (e) => {
+  // Saved to the shop's Messages inbox and emailed to the team
+  const handleApply = async (e) => {
     e.preventDefault();
-    setSubmitted(true);
+    setSending(true);
+    setError('');
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: 'ambassador', name: applicantName, email: applicantEmail, socialHandle, message: motivation }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'We could not send your application. Please try again.');
+      setSubmitted(true);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -48,39 +53,15 @@ export default function AmbassadorPage() {
           </p>
         </div>
 
-        {/* Unique Referral Card */}
-        <div className="bg-charcoal text-ivory p-8 sm:p-12 rounded-sm border border-gold/30 space-y-6 shadow-xl">
-          <div className="space-y-1 border-b border-ivory/10 pb-4">
-            <span className="text-gold text-xs uppercase tracking-luxurious font-semibold block">
-              Your Personal Referral Link
-            </span>
-            <h3 className="font-serif-luxury text-2xl font-bold text-ivory">
-              Ambassador Referral Code
-            </h3>
-            <p className="text-xs text-ivory/70 font-light">
-              Share your link with fellow believers. When they register and order, both of you earn 150 Loyalty Points.
-            </p>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-center gap-4 bg-ivory/10 p-4 border border-gold/30 rounded-sm">
-            <div className="flex-1 w-full min-w-0 text-xs font-mono text-gold truncate text-center sm:text-left">
-              {referralLink}
-            </div>
-            <button
-              onClick={handleCopyLink}
-              className="w-full sm:w-auto px-6 py-3 bg-gold text-charcoal hover:bg-ivory transition-colors text-xs uppercase tracking-widest font-bold flex items-center justify-center gap-2"
-            >
-              {copied ? (
-                <>
-                  <Check size={15} className="text-olive" /> Copied!
-                </>
-              ) : (
-                <>
-                  <Copy size={15} /> Copy Referral Link
-                </>
-              )}
-            </button>
-          </div>
+        {/* How the programme works (personal referral links come once you are approved) */}
+        <div className="bg-charcoal text-ivory p-8 sm:p-12 rounded-sm border border-gold/30 space-y-4 shadow-xl">
+          <span className="text-gold text-xs uppercase tracking-luxurious font-semibold block">How It Works</span>
+          <h3 className="font-serif-luxury text-2xl font-bold text-ivory">Represent ABBA in your community</h3>
+          <ol className="text-xs text-ivory/80 font-light space-y-2 list-decimal list-inside">
+            <li>Apply below with your name, email and social or ministry profile.</li>
+            <li>Our team reviews every application personally and replies by email.</li>
+            <li>Approved ambassadors receive their own referral code, early access to drops and gift packages.</li>
+          </ol>
         </div>
 
         {/* Ambassador Application Form */}
@@ -98,7 +79,7 @@ export default function AmbassadorPage() {
             <div className="bg-olive/10 border border-olive/30 p-6 rounded-sm text-olive space-y-2 text-center">
               <Check size={32} className="mx-auto text-gold" />
               <h4 className="font-serif-luxury text-xl font-bold text-charcoal">Application Received</h4>
-              <p className="text-xs font-light">Our brand committee will review your application within 2 business days.</p>
+              <p className="text-xs font-light">Thank you. Our team will review your application and reply by email.</p>
             </div>
           ) : (
             <form onSubmit={handleApply} className="space-y-4">
@@ -145,10 +126,27 @@ export default function AmbassadorPage() {
                 />
               </div>
 
+              <div>
+                <label className="text-[10px] uppercase tracking-widest font-semibold block mb-1 text-charcoal">
+                  Why would you like to be an ambassador? (optional)
+                </label>
+                <textarea
+                  value={motivation}
+                  onChange={(e) => setMotivation(e.target.value)}
+                  rows={3}
+                  maxLength={2000}
+                  className="w-full p-3.5 text-xs bg-ivory border border-charcoal/20 focus:border-olive focus:outline-none resize-none"
+                />
+              </div>
+
+              {error && <p className="text-xs text-red-700">{error}</p>}
+
               <button
                 type="submit"
-                className="px-8 py-4 bg-charcoal text-ivory hover:bg-olive transition-colors text-xs uppercase tracking-widest font-bold flex items-center gap-2"
+                disabled={sending}
+                className="px-8 py-4 bg-charcoal text-ivory hover:bg-olive transition-colors text-xs uppercase tracking-widest font-bold flex items-center gap-2 disabled:opacity-60"
               >
+                {sending ? <Loader2 size={16} className="animate-spin" /> : null}
                 Submit Ambassador Application <ArrowRight size={16} />
               </button>
             </form>

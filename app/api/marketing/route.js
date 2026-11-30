@@ -12,6 +12,7 @@ import {
   sendCampaignNow,
   campaignStats,
   sendEmail,
+  sendingAllowance,
 } from '@/lib/email/brevo';
 import { buildAudience, loadAudienceData, EMPTY_FILTERS } from '@/lib/email/audience';
 import { campaignEmail } from '@/lib/email/templates';
@@ -25,6 +26,17 @@ export const maxDuration = 60; // contact imports can take a few seconds
 const fail = (message, status = 400) => NextResponse.json({ error: message }, { status });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SEND_ACTIONS = ['setup', 'test', 'send'];
+// Emails kept back from campaigns for order and account emails (same Brevo allowance)
+const RESERVED_FOR_ORDERS = 50;
+
+async function campaignAllowance() {
+  try {
+    const left = await sendingAllowance();
+    return left === null ? null : Math.max(0, left - RESERVED_FOR_ORDERS);
+  } catch {
+    return null; // unknown: don't block, Brevo will refuse if over its limit
+  }
+}
 
 function cleanFilters(input = {}) {
   const f = { ...EMPTY_FILTERS };
@@ -156,7 +168,8 @@ export async function POST(request) {
 
     if (action === 'audience') {
       const contacts = buildAudience(await loadAudienceData(admin), cleanFilters(body.filters));
-      return NextResponse.json({ count: contacts.length, sample: contacts.slice(0, 5).map((c) => c.email) });
+      const allowance = configured ? await campaignAllowance() : null;
+      return NextResponse.json({ count: contacts.length, sample: contacts.slice(0, 5).map((c) => c.email), allowance, reserved: RESERVED_FOR_ORDERS });
     }
 
     if (!configured) return fail('Brevo is not connected yet. See the Brevo Setup tab.', 409);
@@ -207,6 +220,13 @@ export async function POST(request) {
       const filters = cleanFilters(body.filters);
       const contacts = buildAudience(await loadAudienceData(admin), filters);
       if (contacts.length === 0) return fail('No subscribers match this audience.');
+      const allowance = await campaignAllowance();
+      if (!scheduledAt && allowance !== null && contacts.length > allowance) {
+        return fail(
+          `Brevo can send ${allowance} more campaign emails today (${RESERVED_FOR_ORDERS} are kept for order emails). ` +
+            'Narrow the audience, schedule it for tomorrow, or upgrade your Brevo plan.'
+        );
+      }
 
       // A list just for this campaign (also keeps the main list and contact details current)
       const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');

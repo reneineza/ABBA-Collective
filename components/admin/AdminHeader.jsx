@@ -44,7 +44,7 @@ export default function AdminHeader({ title = 'Dashboard Overview', onMenu }) {
           </div>
           <div className="hidden md:block text-left text-xs">
             <p className="font-semibold text-ivory leading-snug">{profile?.full_name || 'Admin User'}</p>
-            <p className="text-[10px] text-gold/80">{profile?.email || 'admin@abbacollective.com'}</p>
+            <p className="text-[10px] text-gold/80">{profile?.email}</p>
           </div>
         </div>
       </div>

@@ -47,6 +47,7 @@ export default function AdminLayout({ children }) {
     '/admin/customers': 'Client Directory & Lifetime Value Metrics',
     '/admin/blog': 'ABBA Journal & Devotional CMS',
     '/admin/newsletter': 'Email Marketing',
+    '/admin/messages': 'Messages & Applications',
     '/admin/reviews': 'Product Review Moderation',
     '/admin/marketing': 'Marketing & Brand Campaign Tools',
     '/admin/promotions': 'Discount Codes & Sales',

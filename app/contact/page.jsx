@@ -6,7 +6,7 @@ import { Mail, MapPin, Phone, MessageCircle, CheckCircle2, Loader2 } from 'lucid
 import { BUSINESS_CONTACT } from '@/lib/utils/rwanda';
 
 export default function ContactPage() {
-  const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
+  const [form, setForm] = useState({ name: '', email: '', subject: '', message: '', website: '' });
   const [status, setStatus] = useState('idle'); // idle | loading | success | error
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -24,9 +24,20 @@ export default function ContactPage() {
     setStatus('loading');
     setErrorMsg('');
 
-    // Simulate sending (replace with real email API call when deploying)
-    await new Promise((resolve) => setTimeout(resolve, 1200));
-    setStatus('success');
+    try {
+      // Saved to the shop's Messages inbox and emailed to the team
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: 'contact', ...form }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'We could not send your message. Please try again.');
+      setStatus('success');
+    } catch (err) {
+      setStatus('error');
+      setErrorMsg(err.message);
+    }
   };
 
   return (
@@ -89,7 +100,7 @@ export default function ContactPage() {
                   Thank you for reaching out. Our team will respond within 1–2 business days.
                 </p>
                 <button
-                  onClick={() => { setStatus('idle'); setForm({ name: '', email: '', subject: '', message: '' }); }}
+                  onClick={() => { setStatus('idle'); setForm({ name: '', email: '', subject: '', message: '', website: '' }); }}
                   className="text-xs text-gold hover:underline uppercase tracking-widest font-semibold"
                 >
                   Send Another Message
@@ -102,7 +113,18 @@ export default function ContactPage() {
                     {errorMsg}
                   </div>
                 )}
-                <div className="grid grid-cols-2 gap-4">
+                {/* Left empty by people; spam bots tend to fill it */}
+                <input
+                  type="text"
+                  name="website"
+                  value={form.website}
+                  onChange={handleChange}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="hidden"
+                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <input
                     type="text"
                     name="name"

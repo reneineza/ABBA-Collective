@@ -46,7 +46,8 @@ INSERT INTO public.permissions (key, label, area, implies, sort_order) VALUES
   ('content.manage', 'Edit the journal, announcement bar and featured collection', 'Website', '{}', 62),
   ('newsletter.manage', 'See and manage newsletter subscribers', 'Website', '{}', 63),
   ('marketing.manage', 'Create discount codes and sales (price promotions)', 'Website', '{}', 64),
-  ('campaigns.send', 'Write and send email campaigns to subscribers', 'Website', '{newsletter.manage}', 65)
+  ('campaigns.send', 'Write and send email campaigns to subscribers', 'Website', '{newsletter.manage}', 65),
+  ('messages.manage', 'Read and answer contact messages and ambassador applications', 'Website', '{}', 66)
 ON CONFLICT (key) DO UPDATE SET label = EXCLUDED.label, area = EXCLUDED.area, implies = EXCLUDED.implies, sort_order = EXCLUDED.sort_order;
 
 -- Roles. 'admin' (Owner) always has every permission and is the only role that manages
@@ -285,6 +286,26 @@ ALTER TABLE public.newsletter_subscribers ADD COLUMN IF NOT EXISTS source TEXT D
 ALTER TABLE public.newsletter_subscribers ADD COLUMN IF NOT EXISTS consent_ip TEXT;
 ALTER TABLE public.newsletter_subscribers ADD COLUMN IF NOT EXISTS unsubscribed_at TIMESTAMPTZ;
 ALTER TABLE public.newsletter_subscribers ADD COLUMN IF NOT EXISTS brevo_synced_at TIMESTAMPTZ;
+
+-- Messages from the website: the contact form and ambassador applications. Written by
+-- the server (/api/contact, rate limited); the shop is emailed about each new one.
+CREATE TABLE IF NOT EXISTS public.contact_messages (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  kind TEXT DEFAULT 'contact' NOT NULL CHECK (kind IN ('contact', 'ambassador')),
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT,
+  subject TEXT,
+  message TEXT,
+  social_handle TEXT,
+  user_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  status TEXT DEFAULT 'new' NOT NULL CHECK (status IN ('new', 'replied', 'closed')),
+  handled_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  handled_at TIMESTAMPTZ,
+  client_ip TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS contact_messages_ip_created ON public.contact_messages (client_ip, created_at);
 
 -- Email campaigns sent from the admin panel through Brevo (who sent what, to whom)
 CREATE TABLE IF NOT EXISTS public.email_campaigns (
@@ -1301,21 +1322,18 @@ CREATE TRIGGER orders_protect_fields
   FOR EACH ROW EXECUTE FUNCTION public.protect_order_fields();
 
 -- Orders still unpaid (Pending) after the given time are cancelled, which returns their
--- stock (see handle_order_status_change). Called by the order API before each checkout.
-CREATE OR REPLACE FUNCTION public.expire_unpaid_orders(older_than INTERVAL DEFAULT INTERVAL '24 hours')
-RETURNS INTEGER
-LANGUAGE plpgsql
+-- stock (see handle_order_status_change). Run by the daily job and before each checkout;
+-- returns the cancelled orders' ids so their customers can be emailed.
+DROP FUNCTION IF EXISTS public.expire_unpaid_orders(INTERVAL);
+CREATE FUNCTION public.expire_unpaid_orders(older_than INTERVAL DEFAULT INTERVAL '24 hours')
+RETURNS TABLE (order_id UUID)
+LANGUAGE sql
 SECURITY DEFINER
 SET search_path = ''
 AS $$
-DECLARE
-  expired INTEGER;
-BEGIN
   UPDATE public.orders SET status = 'Cancelled'
-   WHERE status = 'Pending' AND created_at < NOW() - older_than;
-  GET DIAGNOSTICS expired = ROW_COUNT;
-  RETURN expired;
-END;
+   WHERE status = 'Pending' AND created_at < NOW() - older_than
+  RETURNING id;
 $$;
 REVOKE EXECUTE ON FUNCTION public.expire_unpaid_orders(INTERVAL) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.expire_unpaid_orders(INTERVAL) TO service_role;
@@ -1396,6 +1414,7 @@ ALTER TABLE public.referrals ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notification_preferences ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.newsletter_subscribers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.email_campaigns ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.contact_messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.wishlist_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.journal_posts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.site_settings ENABLE ROW LEVEL SECURITY;
@@ -1594,6 +1613,13 @@ CREATE POLICY "Permissions are readable" ON public.permissions FOR SELECT USING 
 -- Newsletter: sign-ups go through the server (/api/newsletter, rate limited and synced
 -- to Brevo); staff with the newsletter permission read and manage the list
 DROP POLICY IF EXISTS "Anyone can subscribe" ON public.newsletter_subscribers;
+DROP POLICY IF EXISTS "Inbox team reads messages" ON public.contact_messages;
+CREATE POLICY "Inbox team reads messages" ON public.contact_messages FOR SELECT USING (public.has_permission('messages.manage'));
+DROP POLICY IF EXISTS "Inbox team updates messages" ON public.contact_messages;
+CREATE POLICY "Inbox team updates messages" ON public.contact_messages FOR UPDATE
+  USING (public.has_permission('messages.manage')) WITH CHECK (public.has_permission('messages.manage'));
+DROP POLICY IF EXISTS "Inbox team deletes messages" ON public.contact_messages;
+CREATE POLICY "Inbox team deletes messages" ON public.contact_messages FOR DELETE USING (public.has_permission('messages.manage'));
 DROP POLICY IF EXISTS "Newsletter team views campaigns" ON public.email_campaigns;
 CREATE POLICY "Newsletter team views campaigns" ON public.email_campaigns FOR SELECT USING (public.has_permission('newsletter.manage'));
 DROP POLICY IF EXISTS "Admins manage subscribers" ON public.newsletter_subscribers;
