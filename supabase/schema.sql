@@ -507,6 +507,22 @@ CREATE INDEX IF NOT EXISTS expenses_spent_on_idx ON public.expenses (spent_on DE
 
 -- ACCOUNT HELPERS & TRIGGERS
 
+-- TWO-FACTOR AUTHENTICATION (optional, per person). Once someone has a verified
+-- authenticator app, a session signed in with only their password (aal1) is not enough:
+-- their personal data and any staff powers need the 6-digit code too (aal2).
+CREATE OR REPLACE FUNCTION public.mfa_ok()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT COALESCE(auth.jwt() ->> 'aal', 'aal1') = 'aal2'
+      OR NOT EXISTS (
+        SELECT 1 FROM auth.mfa_factors f WHERE f.user_id = auth.uid() AND f.status::TEXT = 'verified'
+      );
+$$;
+
 -- True when the signed-in user has the admin role. SECURITY DEFINER so policies on
 -- profiles can call it without recursing into their own RLS checks.
 CREATE OR REPLACE FUNCTION public.is_admin()
@@ -516,7 +532,7 @@ STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $$
-  SELECT EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin');
+  SELECT public.mfa_ok() AND EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin');
 $$;
 
 -- True when the signed-in user is staff (any role marked is_staff, including the owner)
@@ -527,7 +543,7 @@ STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $$
-  SELECT EXISTS (
+  SELECT public.mfa_ok() AND EXISTS (
     SELECT 1 FROM public.profiles p JOIN public.roles r ON r.key = p.role
      WHERE p.id = auth.uid() AND r.is_staff
   );
@@ -542,7 +558,7 @@ STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $$
-  SELECT EXISTS (
+  SELECT public.mfa_ok() AND EXISTS (
     SELECT 1 FROM public.profiles p JOIN public.roles r ON r.key = p.role
      WHERE p.id = auth.uid() AND (p.role = 'admin' OR (r.is_staff AND perm = ANY (r.permissions)))
   );
@@ -1609,6 +1625,22 @@ DROP POLICY IF EXISTS "Owner manages roles" ON public.roles;
 CREATE POLICY "Owner manages roles" ON public.roles FOR ALL USING (public.is_admin()) WITH CHECK (public.is_admin());
 DROP POLICY IF EXISTS "Permissions are readable" ON public.permissions;
 CREATE POLICY "Permissions are readable" ON public.permissions FOR SELECT USING (true);
+
+-- Two-factor check on personal data: a password-only session of someone who turned on
+-- 2FA sees none of their own profile, addresses, orders, reviews, wishlist or points
+-- (RESTRICTIVE: combined with AND on top of the policies above). Visitors are unaffected.
+DO $$
+DECLARE
+  t TEXT;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['profiles', 'addresses', 'orders', 'reviews', 'wishlist_items', 'loyalty_points',
+                           'notification_preferences', 'cart_sessions', 'ambassadors', 'referrals'] LOOP
+    EXECUTE format('DROP POLICY IF EXISTS "Two-factor check" ON public.%I', t);
+    EXECUTE format('CREATE POLICY "Two-factor check" ON public.%I AS RESTRICTIVE FOR ALL TO authenticated '
+                   'USING (public.mfa_ok()) WITH CHECK (public.mfa_ok())', t);
+  END LOOP;
+END;
+$$;
 
 -- Newsletter: sign-ups go through the server (/api/newsletter, rate limited and synced
 -- to Brevo); staff with the newsletter permission read and manage the list

@@ -5,12 +5,18 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/context/AuthContext';
 import { isStaff } from '@/lib/roles';
-import { Mail, Lock, User, ArrowRight, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Mail, Lock, User, ArrowRight, Loader2, AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react';
+import PasswordStrength from './PasswordStrength';
+import MfaPrompt from './MfaPrompt';
+import GoogleButton from './GoogleButton';
+import { isStrongPassword } from '@/lib/passwordPolicy';
 import Button from './Button';
 
 export default function AuthForm({ mode = 'login' }) {
   const router = useRouter();
-  const { user, profile, loading: authLoading, signIn, signUp, resetPassword, resendConfirmation, updatePassword } = useAuth();
+  const { user, profile, loading: authLoading, mfaRequired, signIn, signUp, resetPassword, resendConfirmation, updatePassword } = useAuth();
+  const [showPassword, setShowPassword] = useState(false);
+  const [mfaStep, setMfaStep] = useState(false); // signed in with password; 6-digit code still needed
   const [canResend, setCanResend] = useState(false);
   const [resending, setResending] = useState(false);
 
@@ -63,8 +69,14 @@ export default function AuthForm({ mode = 'login' }) {
       return;
     }
 
-    if (mode !== 'forgot-password' && (!password || password.length < 6)) {
-      setErrorMsg('Password must be at least 6 characters.');
+    if (mode === 'login' && !password) {
+      setErrorMsg('Please enter your password.');
+      return;
+    }
+
+    // New passwords must meet the password rules (shown under the field)
+    if ((mode === 'register' || mode === 'reset-password') && !isStrongPassword(password, { email: email || user?.email, name: fullName || profile?.full_name })) {
+      setErrorMsg('Please choose a stronger password that meets all the rules below.');
       return;
     }
 
@@ -86,6 +98,10 @@ export default function AuthForm({ mode = 'login' }) {
         if (!res.success) {
           setErrorMsg(res.error);
           setCanResend(Boolean(res.needsConfirmation));
+          return;
+        }
+        if (res.mfaRequired) {
+          setMfaStep(true);
           return;
         }
         router.push(redirectTarget());
@@ -139,6 +155,16 @@ export default function AuthForm({ mode = 'login' }) {
 
   // The reset link signs the user in; without a session the link was invalid or expired
   const resetLinkMissing = mode === 'reset-password' && !authLoading && !user && !successMsg;
+
+  // Accounts with two-factor authentication: the 6-digit code comes before anything else
+  // (also before choosing a new password from a reset link)
+  if (mfaStep || (mode === 'reset-password' && user && mfaRequired)) {
+    return (
+      <div className="w-full max-w-md mx-auto bg-ivory-light border border-charcoal/10 rounded-sm p-8 shadow-card">
+        <MfaPrompt onVerified={() => (mode === 'login' ? router.push(redirectTarget()) : setMfaStep(false))} />
+      </div>
+    );
+  }
 
   return (
     <div className="w-full max-w-md mx-auto bg-ivory-light border border-charcoal/10 rounded-sm p-8 shadow-card space-y-6">
@@ -201,6 +227,15 @@ export default function AuthForm({ mode = 'login' }) {
         </div>
       )}
 
+      {(mode === 'login' || mode === 'register') && (
+        <div className="space-y-4">
+          <GoogleButton next={mode === 'login' ? redirectTarget : '/account'} onError={setErrorMsg} />
+          <div className="flex items-center gap-3 text-[10px] uppercase tracking-widest text-charcoal/40">
+            <span className="flex-1 h-px bg-charcoal/10" /> or with email <span className="flex-1 h-px bg-charcoal/10" />
+          </div>
+        </div>
+      )}
+
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-4">
         {mode === 'register' && (
@@ -255,15 +290,27 @@ export default function AuthForm({ mode = 'login' }) {
             </div>
             <div className="relative flex items-center">
               <input
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full py-3 pl-10 pr-4 text-xs bg-ivory border border-charcoal/20 focus:border-olive focus:outline-none"
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                className="w-full py-3 pl-10 pr-10 text-xs bg-ivory border border-charcoal/20 focus:border-olive focus:outline-none"
                 disabled={loading}
               />
               <Lock size={16} className="absolute left-3 text-charcoal/40" />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                className="absolute right-3 text-charcoal/40 hover:text-charcoal"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
             </div>
+            {(mode === 'register' || mode === 'reset-password') && (
+              <PasswordStrength password={password} email={email || user?.email} name={fullName || profile?.full_name} />
+            )}
           </div>
         )}
 
@@ -274,7 +321,8 @@ export default function AuthForm({ mode = 'login' }) {
             </label>
             <div className="relative flex items-center">
               <input
-                type="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="••••••••"

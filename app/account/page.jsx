@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import ProfileForm from '@/components/ProfileForm';
 import EmailPreferences from '@/components/EmailPreferences';
+import SecuritySettings from '@/components/SecuritySettings';
 import AddressBook from '@/components/AddressBook';
 import OrderCard from '@/components/OrderCard';
 import Button from '@/components/Button';
@@ -15,6 +16,12 @@ export default function AccountPage() {
   const { user, profile, signOut } = useAuth();
   const [activeTab, setActiveTab] = useState('profile');
   const [orders, setOrders] = useState([]);
+
+  // Open a tab from the link, e.g. /account?tab=security
+  useEffect(() => {
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    if (['profile', 'orders', 'addresses', 'security'].includes(tab)) setActiveTab(tab);
+  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -65,7 +72,7 @@ export default function AccountPage() {
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex border-b border-charcoal/10 gap-8 uppercase tracking-widest text-xs font-semibold">
+        <div className="flex border-b border-charcoal/10 gap-6 sm:gap-8 uppercase tracking-widest text-xs font-semibold overflow-x-auto whitespace-nowrap">
           <button
             onClick={() => setActiveTab('profile')}
             className={`pb-3 transition-all ${
@@ -96,7 +103,19 @@ export default function AccountPage() {
           >
             ✦ Address Book
           </button>
+          <button
+            onClick={() => setActiveTab('security')}
+            className={`pb-3 transition-all ${
+              activeTab === 'security'
+                ? 'text-olive font-bold border-b-2 border-gold'
+                : 'text-charcoal/60 hover:text-gold'
+            }`}
+          >
+            ✦ Security
+          </button>
         </div>
+
+        {activeTab === 'security' && <SecuritySettings />}
 
         {/* Tab Panels */}
         {activeTab === 'profile' && (

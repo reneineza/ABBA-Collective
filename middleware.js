@@ -42,9 +42,17 @@ export async function middleware(request) {
     return redirect;
   };
 
+  // Two-factor authentication: an account with an authenticator app needs its 6-digit
+  // code (aal2) before protected pages; the database enforces the same rule.
+  const needsCode = async () => {
+    const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    return data?.nextLevel === 'aal2' && data?.currentLevel !== 'aal2';
+  };
+
   if (pathname.startsWith('/admin')) {
     if (pathname === '/admin/login') return response;
     if (!user) return redirectTo('/admin/login');
+    if (await needsCode()) return redirectTo('/login/verify', { next: pathname + search });
 
     // Staff may only open the back-office pages their role's permissions allow (see lib/roles.js)
     const { data: profile } = await supabase.from('profiles').select(PROFILE_SELECT).eq('id', user.id).single();
@@ -57,6 +65,7 @@ export async function middleware(request) {
   // /api/orders/<id>, which also accepts a guest's private receipt link.
   if (pathname.startsWith('/account') || pathname === '/orders') {
     if (!user) return redirectTo('/login', { next: pathname + search });
+    if (await needsCode()) return redirectTo('/login/verify', { next: pathname + search });
     return response;
   }
 

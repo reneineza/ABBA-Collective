@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { subscribe, unsubscribe, isSubscribed, clientIp, EMAIL_PATTERN, SUBSCRIBE_SOURCES } from '@/lib/email/subscriptions';
+import { needsSecondFactor } from '@/lib/supabase/mfa';
 
 // Newsletter consent.
 //   { action: 'subscribe', email, name?, source }  anyone (rate limited per visitor)
@@ -29,7 +30,7 @@ export async function POST(request) {
   if (action === 'status' || action === 'unsubscribe' || (action === 'subscribe' && body.source === 'account')) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user?.email) return fail('Please sign in again.', 401);
+    if (!user?.email || (await needsSecondFactor(supabase))) return fail('Please sign in again.', 401);
     try {
       if (action === 'status') return NextResponse.json({ subscribed: await isSubscribed(admin, user.email) });
       if (action === 'unsubscribe') await unsubscribe(admin, user.email);

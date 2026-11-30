@@ -8,6 +8,7 @@ import { getProvinceForDistrict, isValidRwandaPhone, isPhoneOnNetwork, formatRwa
 import { createPayment } from '@/lib/payments/paymentService';
 import { sendOrderReceived, sendNewOrderAlert, expireUnpaidOrders } from '@/lib/email/emailService';
 import { subscribe, clientIp } from '@/lib/email/subscriptions';
+import { needsSecondFactor } from '@/lib/supabase/mfa';
 import { orderNumber, pointsForPurchase } from '@/lib/utils/orders';
 
 const PAYMENT_PROVIDERS = ['MTN MoMo', 'Airtel Money', 'Card'];
@@ -115,7 +116,9 @@ export async function POST(request) {
 
   // Signed-in customer (optional: guests can check out too)
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user: signedIn } } = await supabase.auth.getUser();
+  // A session still waiting for its 2FA code checks out as a guest
+  const user = signedIn && !(await needsSecondFactor(supabase)) ? signedIn : null;
 
   // Unpaid orders older than 24 hours give their stock back before new orders reserve it
   const origin = new URL(request.url).origin;
