@@ -25,7 +25,7 @@ export default function StorySection() {
             </div>
 
             {/* Floating Gold Quote Card Overlay */}
-            <div className="absolute -bottom-6 -right-4 sm:bottom-8 sm:-right-6 bg-charcoal text-ivory p-6 max-w-xs border border-gold/40 shadow-2xl rounded-sm">
+            <div className="absolute -bottom-6 right-0 left-8 sm:left-auto sm:bottom-8 sm:-right-6 bg-charcoal text-ivory p-6 max-w-xs border border-gold/40 shadow-2xl rounded-sm">
               <span className="text-gold text-[10px] uppercase tracking-luxurious block mb-1 font-semibold">
                 ✦ Sacred Identity ✦
               </span>

@@ -44,24 +44,26 @@ export default function ProductCard({ product }) {
           src={isHovered ? hoverImage : mainImage}
           alt={product.name}
           fill
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+          sizes="(max-width: 1024px) 50vw, 25vw"
           className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
         />
+        {/* The whole photo opens the product (the hover buttons below don't show on touch screens) */}
+        <Link href={`/product/${product.slug}`} className="absolute inset-0" aria-label={product.name} />
 
         {/* Featured / Collection Badge */}
         {product.featured && (
-          <span className="absolute top-3 left-3 bg-charcoal text-ivory text-[9px] uppercase tracking-luxurious px-2.5 py-1 font-medium rounded-sm border border-gold/30 shadow-sm">
+          <span className="pointer-events-none absolute top-2 left-2 sm:top-3 sm:left-3 bg-charcoal text-ivory text-[8px] sm:text-[9px] uppercase tracking-widest sm:tracking-luxurious px-2 sm:px-2.5 py-1 font-medium rounded-sm border border-gold/30 shadow-sm">
             ✦ Signature
           </span>
         )}
 
         {/* Wishlist Floating Button */}
-        <div className="absolute top-3 right-3 z-10">
+        <div className="absolute top-2 right-2 sm:top-3 sm:right-3 z-10">
           <WishlistButton productId={product.id} />
         </div>
 
         {/* Quick Add Overlay Drawer (Slide-up on hover) */}
-        <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-charcoal/80 via-charcoal/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center gap-2">
+        <div className="hidden lg:flex absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-charcoal/80 via-charcoal/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 items-center gap-2">
           <button
             onClick={handleQuickAdd}
             disabled={!available}
@@ -81,38 +83,38 @@ export default function ProductCard({ product }) {
       </div>
 
       {/* Product Info Content */}
-      <div className="p-4 space-y-2 flex-grow flex flex-col justify-between">
+      <div className="p-3 sm:p-4 space-y-2 flex-grow flex flex-col justify-between">
         <div className="space-y-1">
-          <span className="text-[10px] uppercase tracking-widest text-gold font-semibold block">
+          <span className="text-[9px] sm:text-[10px] uppercase tracking-widest text-gold font-semibold block truncate">
             {product.category || 'Garment'}
           </span>
           
           <Link href={`/product/${product.slug}`} className="block group-hover:text-gold transition-colors">
-            <h3 className="font-serif-luxury text-lg font-bold text-charcoal leading-tight">
+            <h3 className="font-serif-luxury text-base sm:text-lg font-bold text-charcoal leading-tight">
               {product.name}
             </h3>
           </Link>
 
           {product.tagline && (
-            <p className="text-[11px] text-charcoal/60 line-clamp-1 italic font-light">
+            <p className="hidden sm:block text-[11px] text-charcoal/60 line-clamp-1 italic font-light">
               "{product.tagline}"
             </p>
           )}
         </div>
 
         {/* Price & Variant Stock Indicator */}
-        <div className="pt-2 border-t border-charcoal/10 flex items-center justify-between">
-          <span className="font-bold text-charcoal text-sm tracking-wide">
+        <div className="pt-2 border-t border-charcoal/10 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <span className="font-bold text-charcoal text-xs sm:text-sm tracking-wide">
             {product.sale && (
-              <span className="mr-2 text-charcoal/40 line-through font-normal text-xs">{formatPrice(product.list_price)}</span>
+              <span className="block sm:inline sm:mr-2 text-charcoal/40 line-through font-normal text-[11px] sm:text-xs">{formatPrice(product.list_price)}</span>
             )}
             {formatPrice(product.price)}
             {product.sale && (
-              <span className="ml-2 text-[10px] font-semibold text-red-700 bg-red-700/10 px-1.5 py-0.5 rounded-sm">-{product.sale.percent_off}%</span>
+              <span className="ml-1.5 sm:ml-2 text-[10px] font-semibold text-red-700 bg-red-700/10 px-1.5 py-0.5 rounded-sm">-{product.sale.percent_off}%</span>
             )}
           </span>
 
-          <span className="text-[10px] uppercase tracking-wider text-charcoal/50 font-medium">
+          <span className="text-[9px] sm:text-[10px] uppercase tracking-wider text-charcoal/50 font-medium">
             {!available ? 'Sold Out' : `${product.colors.length} ${product.colors.length === 1 ? 'Colour' : 'Colours'}`}
           </span>
         </div>

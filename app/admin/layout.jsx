@@ -14,6 +14,10 @@ export default function AdminLayout({ children }) {
   const { user, profile, loading } = useAuth();
   const [isAdminAuthorized, setIsAdminAuthorized] = useState(false);
   const [checkingAuth, setCheckingAuth] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Close the phone menu whenever the page changes
+  useEffect(() => setMenuOpen(false), [pathname]);
 
   useEffect(() => {
     if (pathname?.startsWith('/admin/login')) {
@@ -79,12 +83,12 @@ export default function AdminLayout({ children }) {
   return (
     <div className="min-h-screen bg-charcoal-dark flex font-sans selection:bg-gold selection:text-charcoal text-ivory">
       {/* Sidebar */}
-      <AdminSidebar />
+      <AdminSidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <AdminHeader title={titles[pathname] || 'Atelier Control Console'} />
-        <main className="p-6 sm:p-8 flex-1 overflow-y-auto bg-charcoal-dark">
+        <AdminHeader title={titles[pathname] || 'Atelier Control Console'} onMenu={() => setMenuOpen(true)} />
+        <main className="p-4 sm:p-8 flex-1 min-w-0 bg-charcoal-dark">
           {children}
         </main>
       </div>

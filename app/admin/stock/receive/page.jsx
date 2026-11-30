@@ -142,7 +142,7 @@ export default function ReceiveDeliveryPage() {
                   required
                   value={line.productId}
                   onChange={(e) => updateLine(line.key, 'productId', e.target.value)}
-                  className={`${inputClass} ${withCosts ? 'col-span-4' : 'col-span-6'}`}
+                  className={`${inputClass} col-span-12 ${withCosts ? 'sm:col-span-4' : 'sm:col-span-6'}`}
                 >
                   <option value="">Product…</option>
                   {allProducts.map((p) => (
@@ -154,7 +154,7 @@ export default function ReceiveDeliveryPage() {
                   value={line.variantId}
                   onChange={(e) => updateLine(line.key, 'variantId', e.target.value)}
                   disabled={!product}
-                  className={`${inputClass} col-span-3 disabled:opacity-50`}
+                  className={`${inputClass} col-span-12 sm:col-span-3 disabled:opacity-50`}
                 >
                   <option value="">Colour / size…</option>
                   {product?.variants.map((v) => (
@@ -170,7 +170,7 @@ export default function ReceiveDeliveryPage() {
                   value={line.quantity}
                   onChange={(e) => updateLine(line.key, 'quantity', e.target.value)}
                   title="Quantity received"
-                  className={`${inputClass} col-span-2`}
+                  className={`${inputClass} ${withCosts ? 'col-span-4' : 'col-span-10'} sm:col-span-2`}
                 />
                 {withCosts && (
                   <input
@@ -181,13 +181,13 @@ export default function ReceiveDeliveryPage() {
                     onChange={(e) => updateLine(line.key, 'unitCost', e.target.value)}
                     placeholder="Cost / unit (RWF)"
                     title="Cost per unit in RWF (leave empty if unknown)"
-                    className={`${inputClass} col-span-2`}
+                    className={`${inputClass} col-span-6 sm:col-span-2`}
                   />
                 )}
                 <button
                   type="button"
                   onClick={() => setLines((current) => (current.length > 1 ? current.filter((l) => l.key !== line.key) : current))}
-                  className="col-span-1 text-red-400 hover:text-red-300 justify-self-end"
+                  className="col-span-2 sm:col-span-1 text-red-400 hover:text-red-300 justify-self-end"
                   title="Remove line"
                 >
                   <Trash2 size={16} />

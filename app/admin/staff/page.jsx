@@ -214,14 +214,14 @@ function StaffTab({ staff, staffRoles, roleName, userId, reload, setMessage }) {
           <div className="flex flex-col gap-2">
             <button
               onClick={() => handleSetupLink(row)}
-              className="text-[10px] uppercase tracking-widest font-semibold text-gold hover:text-ivory flex items-center gap-1"
+              className="text-[10px] uppercase tracking-widest font-semibold text-gold hover:text-ivory flex items-center gap-1 whitespace-nowrap"
               title="A link that lets them choose a new password, e.g. if they never set one or forgot it"
             >
               <KeyRound size={12} /> Password link
             </button>
             <button
               onClick={() => handleRemove(row)}
-              className="text-[10px] uppercase tracking-widest font-semibold text-red-300 hover:text-red-200 flex items-center gap-1"
+              className="text-[10px] uppercase tracking-widest font-semibold text-red-300 hover:text-red-200 flex items-center gap-1 whitespace-nowrap"
             >
               <UserMinus size={12} /> Remove access
             </button>

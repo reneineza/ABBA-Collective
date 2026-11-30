@@ -8,7 +8,9 @@ import { canAccessPage, isOwner, roleName } from '@/lib/roles';
 import { useAuth } from '@/lib/context/AuthContext';
 import BrandLogo from '@/components/BrandLogo';
 
-export default function AdminSidebar() {
+// On large screens the sidebar is always shown; on phones and tablets it slides in
+// from the left when `open` (menu button in the header) and closes on navigation.
+export default function AdminSidebar({ open = false, onClose = () => {} }) {
   const pathname = usePathname();
   const { signOut, profile } = useAuth();
 
@@ -39,11 +41,17 @@ export default function AdminSidebar() {
   ].filter((item) => canAccessPage(profile, item.href));
 
   return (
-    <aside className="no-print w-64 bg-charcoal-dark border-r border-gold/20 flex flex-col justify-between min-h-screen text-ivory flex-shrink-0">
+    <>
+    {open && <div className="no-print fixed inset-0 z-40 bg-black/60 lg:hidden" onClick={onClose} aria-hidden="true" />}
+    <aside
+      className={`no-print fixed inset-y-0 left-0 z-50 w-64 max-w-[85vw] overflow-y-auto transform transition-transform duration-200 lg:static lg:z-auto lg:translate-x-0 lg:min-h-screen lg:overflow-visible ${
+        open ? 'translate-x-0' : '-translate-x-full'
+      } bg-charcoal-dark border-r border-gold/20 flex flex-col justify-between text-ivory flex-shrink-0`}
+    >
       <div>
         {/* Admin Brand Header */}
         <div className="p-6 border-b border-gold/20">
-          <Link href="/admin" className="block">
+          <Link href="/admin" onClick={onClose} className="block">
             <BrandLogo className="h-9 w-auto" markClassName="text-gold" wordmarkClassName="text-ivory" />
             <span className="text-[9px] tracking-[0.35em] text-gold uppercase block mt-3 font-semibold">
               {isOwner(profile) ? 'Atelier Admin' : `${roleName(profile)} Portal`}
@@ -60,6 +68,7 @@ export default function AdminSidebar() {
               <Link
                 key={item.href}
                 href={item.href}
+                onClick={onClose}
                 className={`flex items-center space-x-3 px-4 py-3 text-xs uppercase tracking-widest font-semibold rounded-sm transition-all ${
                   isActive
                     ? 'bg-gold text-charcoal shadow-sm'
@@ -93,5 +102,6 @@ export default function AdminSidebar() {
         </button>
       </div>
     </aside>
+    </>
   );
 }

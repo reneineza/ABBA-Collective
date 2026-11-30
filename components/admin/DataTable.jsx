@@ -16,8 +16,8 @@ export default function DataTable({ columns = [], data = [], searchPlaceholder =
   return (
     <div className="bg-charcoal border border-gold/20 rounded-sm overflow-hidden space-y-4">
       {/* Search Header */}
-      <div className="p-4 border-b border-gold/20 flex justify-between items-center bg-charcoal-dark">
-        <div className="relative w-full max-w-xs">
+      <div className="p-3 sm:p-4 border-b border-gold/20 flex flex-wrap gap-2 justify-between items-center bg-charcoal-dark">
+        <div className="relative w-full sm:max-w-xs">
           <input
             type="text"
             value={query}
@@ -29,6 +29,7 @@ export default function DataTable({ columns = [], data = [], searchPlaceholder =
         </div>
         <span className="text-xs text-ivory/60">
           Showing <strong>{filteredData.length}</strong> records
+          {columns.length > 2 && <span className="sm:hidden text-ivory/40"> · swipe the table sideways for more</span>}
         </span>
       </div>
 
@@ -38,7 +39,7 @@ export default function DataTable({ columns = [], data = [], searchPlaceholder =
           <thead className="bg-charcoal-dark border-b border-gold/20 text-[10px] uppercase tracking-widest text-gold font-semibold">
             <tr>
               {columns.map((col, idx) => (
-                <th key={idx} className="p-4">
+                <th key={idx} className="p-3 sm:p-4 whitespace-nowrap">
                   {col.header}
                 </th>
               ))}
@@ -55,7 +56,7 @@ export default function DataTable({ columns = [], data = [], searchPlaceholder =
               filteredData.map((row, rowIdx) => (
                 <tr key={row.id || rowIdx} className="hover:bg-ivory/5 transition-colors">
                   {columns.map((col, colIdx) => (
-                    <td key={colIdx} className="p-4 align-middle">
+                    <td key={colIdx} className="p-3 sm:p-4 align-middle">
                       {col.cell ? col.cell(row) : col.accessor ? col.accessor(row) : row[col.key]}
                     </td>
                   ))}

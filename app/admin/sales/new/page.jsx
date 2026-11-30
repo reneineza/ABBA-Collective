@@ -116,7 +116,7 @@ export default function NewStoreSalePage() {
                 required
                 value={line.productId}
                 onChange={(e) => updateLine(line.key, 'productId', e.target.value)}
-                className={`${inputClass} col-span-4`}
+                className={`${inputClass} col-span-12 sm:col-span-4`}
               >
                 <option value="">Product…</option>
                 {sellable.map((p) => (
@@ -128,7 +128,7 @@ export default function NewStoreSalePage() {
                 value={line.variantId}
                 onChange={(e) => updateLine(line.key, 'variantId', e.target.value)}
                 disabled={!line.product}
-                className={`${inputClass} col-span-3 disabled:opacity-50`}
+                className={`${inputClass} col-span-12 sm:col-span-3 disabled:opacity-50`}
               >
                 <option value="">Colour / size…</option>
                 {line.product?.variants
@@ -146,14 +146,14 @@ export default function NewStoreSalePage() {
                 required
                 value={line.quantity}
                 onChange={(e) => updateLine(line.key, 'quantity', e.target.value)}
-                className={`${inputClass} col-span-2`}
+                className={`${inputClass} col-span-4 sm:col-span-2`}
                 title="Quantity"
               />
-              <span className="col-span-2 text-right text-xs text-gold font-semibold">{line.product ? formatCurrency(line.amount) : '—'}</span>
+              <span className="col-span-6 sm:col-span-2 text-right text-xs text-gold font-semibold">{line.product ? formatCurrency(line.amount) : '—'}</span>
               <button
                 type="button"
                 onClick={() => setLines((current) => (current.length > 1 ? current.filter((l) => l.key !== line.key) : current))}
-                className="col-span-1 text-red-400 hover:text-red-300 justify-self-end"
+                className="col-span-2 sm:col-span-1 text-red-400 hover:text-red-300 justify-self-end"
                 title="Remove item"
               >
                 <Trash2 size={16} />
