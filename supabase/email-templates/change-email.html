@@ -1,21 +1,37 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#F4EEE6">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4EEE6"><tr><td align="center" style="padding:24px 12px">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FFFFFF;border:1px solid #E5DDD1">
-    <tr><td style="background:#1C1C1C;padding:22px 32px;text-align:center">
-      <span style="font:bold 26px Georgia,'Times New Roman',serif;letter-spacing:6px;color:#F4EEE6">ABBA</span><br>
-      <span style="font:10px Helvetica,Arial,sans-serif;letter-spacing:4px;text-transform:uppercase;color:#BFA355">Identity Received. Grace Revealed.</span>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  @media (max-width:620px){
+    .page{padding:32px 24px !important}
+    .stack{display:block !important;width:100% !important;padding:0 0 20px !important}
+    .footer{padding:28px 24px !important}
+  }
+</style></head>
+<body style="margin:0;padding:0;background:#F4EEE6;-webkit-text-size-adjust:100%">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#F4EEE6">Please confirm that you want to use {{ .NewEmail }} for your ABBA account.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4EEE6"><tr><td align="center" style="padding:28px 12px">
+  <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;border-collapse:collapse">
+    <tr><td style="background:#1C1C1C;text-align:center;font-size:0;line-height:0">
+      <a href="https://abba-collective.vercel.app" style="text-decoration:none"><img src="https://abba-collective.vercel.app/brand/email/header.png" width="600" alt="ABBA" style="display:block;width:100%;max-width:600px;height:auto;border:0;color:#F4EEE6;font:600 28px 'Cormorant Garamond', Georgia, 'Times New Roman', serif;letter-spacing:6px;line-height:150px;text-align:center"></a>
     </td></tr>
-    <tr><td style="padding:32px">
-      <h1 style="margin:0 0 16px;font:bold 26px/1.3 Georgia,'Times New Roman',serif;color:#1C1C1C">Confirm your new email</h1>
-      <p style="margin:0 0 16px;font:15px/1.7 Helvetica,Arial,sans-serif;color:#1C1C1C">Please confirm that you want to use {{ .NewEmail }} for your ABBA account.</p>
-      <table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0"><tr><td style="background:#1C1C1C">
-        <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email_change&next=/account" style="display:inline-block;padding:14px 28px;font:bold 12px Helvetica,Arial,sans-serif;letter-spacing:3px;text-transform:uppercase;color:#F4EEE6;text-decoration:none">Confirm new email</a>
-      </td></tr></table>
-      <p style="margin:0;font:12px/1.6 Helvetica,Arial,sans-serif;color:#6B6560">If you didn't ask for this change, please contact us.</p>
+    <tr><td style="background:#1C1C1C;border-top:1px solid #3A3528;padding:12px 24px;text-align:center;font:600 10px/1.4 Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif;letter-spacing:4px;text-transform:uppercase;color:#BFA355">Identity Received. Grace Revealed.</td></tr>
+    <tr><td class="page" style="background:#FAF7F2;border-left:1px solid #DDD3C4;border-right:1px solid #DDD3C4;padding:48px 48px 44px"><div style="text-align:center"><p style="margin:0 0 14px;font:600 11px/1.4 Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif;letter-spacing:4px;text-transform:uppercase;color:#BFA355">&#10022;&nbsp; Your account &nbsp;&#10022;</p><h1 style="margin:0;font:600 32px/1.2 'Cormorant Garamond', Georgia, 'Times New Roman', serif;color:#1C1C1C">Confirm your new email</h1><table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:20px auto 24px"><tr><td width="56" height="1" style="width:56px;height:1px;background:#BFA355;font-size:0;line-height:0">&nbsp;</td></tr></table></div><p style="margin:0 0 16px;font:15px/1.75 Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif;color:#4A4A4A;text-align:center">Please confirm that you want to use {{ .NewEmail }} for your ABBA account.</p><table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:28px auto 8px"><tr>
+    <td style="background:#1C1C1C;border:1px solid #1C1C1C">
+      <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&amp;type=email_change&amp;next=/account" style="display:inline-block;padding:16px 36px;font:600 11px/1 Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif;letter-spacing:4px;text-transform:uppercase;color:#F4EEE6;text-decoration:none">Confirm new email</a>
+    </td></tr></table><p style="margin:0 0 16px;font:12px/1.75 Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif;color:#4A4A4A;text-align:center">If you didn&#39;t ask for this change, please contact us.</p></td></tr>
+    <tr><td style="font-size:0;line-height:0;background:#3B3418"><img src="https://abba-collective.vercel.app/brand/email/band.png" width="600" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0"></td></tr>
+    <tr><td class="footer" style="background:#1C1C1C;padding:36px 48px;text-align:center">
+      <img src="https://abba-collective.vercel.app/brand/email/mark-gold.png" width="28" height="37" alt="" style="display:inline-block;border:0">
+      <p style="margin:14px 0 18px;font:italic 500 18px/1.4 'Cormorant Garamond', Georgia, 'Times New Roman', serif;color:#BFA355">&ldquo;Identity Received. Grace Revealed.&rdquo;</p>
+      <p style="margin:0 0 18px"><a href="https://abba-collective.vercel.app/shop" style="color:#F4EEE6;text-decoration:none;font:600 10px Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif;letter-spacing:3px;text-transform:uppercase">Shop</a><span style="color:#BFA355;padding:0 8px">&middot;</span><a href="https://abba-collective.vercel.app/collections" style="color:#F4EEE6;text-decoration:none;font:600 10px Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif;letter-spacing:3px;text-transform:uppercase">Collections</a><span style="color:#BFA355;padding:0 8px">&middot;</span><a href="https://abba-collective.vercel.app/journal" style="color:#F4EEE6;text-decoration:none;font:600 10px Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif;letter-spacing:3px;text-transform:uppercase">Journal</a><span style="color:#BFA355;padding:0 8px">&middot;</span><a href="https://abba-collective.vercel.app/contact" style="color:#F4EEE6;text-decoration:none;font:600 10px Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif;letter-spacing:3px;text-transform:uppercase">Contact</a></p>
+      <p style="margin:0;font:12px/1.8 Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif;color:#A39C93">
+        <a href="tel:+250789284564" style="color:#A39C93;text-decoration:none">+250 789 284 564</a><span style="color:#BFA355;padding:0 8px">&middot;</span>
+        <a href="mailto:inezarene116@gmail.com" style="color:#A39C93;text-decoration:none">inezarene116@gmail.com</a><br>
+        ABBA &middot; Kigali, Rwanda
+      </p>
+      
     </td></tr>
-    <tr><td style="padding:20px 32px;border-top:1px solid #E5DDD1;font:11px/1.6 Helvetica,Arial,sans-serif;color:#6B6560;text-align:center">ABBA · Kigali, Rwanda</td></tr>
   </table>
-</td></tr></table>
-</body></html>
+</td></tr></table></body></html>
