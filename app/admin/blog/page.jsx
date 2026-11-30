@@ -130,7 +130,7 @@ export default function AdminBlogPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center border-b border-gold/20 pb-4">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 border-b border-gold/20 pb-4">
         <div>
           <span className="text-gold text-[10px] uppercase tracking-luxurious font-semibold block">
             ✦ Content Management System ✦

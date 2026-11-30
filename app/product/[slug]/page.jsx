@@ -134,9 +134,9 @@ export default function ProductDetailPage({ params }) {
                   "{product.tagline}"
                 </p>
               )}
-              <div className="pt-2 flex items-center justify-between">
+              <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-2xl font-bold text-charcoal tracking-wide">
+                  <p className="text-2xl font-bold text-charcoal tracking-wide whitespace-nowrap">
                     {product.sale && (
                       <span className="mr-3 text-base text-charcoal/40 line-through font-normal">{formatPrice(product.list_price)}</span>
                     )}
@@ -150,7 +150,7 @@ export default function ProductDetailPage({ params }) {
                     </p>
                   )}
                 </div>
-                <span className="text-xs uppercase tracking-widest text-olive font-semibold bg-olive/10 px-3 py-1 rounded-sm">
+                <span className="text-[10px] sm:text-xs uppercase tracking-widest text-olive font-semibold bg-olive/10 px-3 py-1 rounded-sm whitespace-nowrap">
                   {isOutOfStock ? 'Out of Stock' : `In Stock (${stockQuantity} available)`}
                 </span>
               </div>
@@ -219,9 +219,9 @@ export default function ProductDetailPage({ params }) {
 
             {/* Quantity & Add to Cart Action */}
             <div className="space-y-4 pt-4 border-t border-charcoal/10">
-              <div className="flex gap-4 items-center">
+              <div className="flex gap-2 sm:gap-4 items-center">
                 {/* Quantity Controls */}
-                <div className="flex items-center border border-charcoal/20 rounded-sm bg-ivory-light px-3 py-3">
+                <div className="flex items-center border border-charcoal/20 rounded-sm bg-ivory-light px-1 sm:px-3 py-3">
                   <button
                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
                     className="text-xs text-charcoal hover:text-gold px-2"
@@ -241,10 +241,15 @@ export default function ProductDetailPage({ params }) {
                 <button
                   onClick={handleAddToCart}
                   disabled={isOutOfStock}
-                  className="flex-1 py-3.5 bg-charcoal text-ivory hover:bg-olive transition-colors text-xs uppercase tracking-widest font-bold flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
+                  className="flex-1 min-w-0 py-3.5 px-2 bg-charcoal text-ivory hover:bg-olive transition-colors text-xs uppercase tracking-wider sm:tracking-widest font-bold flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 whitespace-nowrap"
                 >
-                  <ShoppingBag size={16} />
-                  {isOutOfStock ? 'Out of Stock' : 'Add to Shopping Bag'}
+                  <ShoppingBag size={16} className="shrink-0" />
+                  {isOutOfStock ? 'Out of Stock' : (
+                    <>
+                      <span className="sm:hidden">Add to Bag</span>
+                      <span className="hidden sm:inline">Add to Shopping Bag</span>
+                    </>
+                  )}
                 </button>
 
                 {/* Wishlist Button */}

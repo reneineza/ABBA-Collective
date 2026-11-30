@@ -40,7 +40,7 @@ export default function CollectionDetailPage({ params }) {
         </Link>
 
         {/* Editorial Hero Banner for Collection */}
-        <div className="relative aspect-[21/9] w-full rounded-sm overflow-hidden border border-charcoal/15 shadow-card">
+        <div className="relative min-h-[300px] sm:min-h-0 sm:aspect-[16/9] lg:aspect-[21/9] w-full rounded-sm overflow-hidden border border-charcoal/15 shadow-card">
           <Image
             src={collection.image_url}
             alt={collection.name}
@@ -50,7 +50,7 @@ export default function CollectionDetailPage({ params }) {
             className="object-cover object-center"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-charcoal via-charcoal/50 to-transparent" />
-          <div className="absolute bottom-6 left-6 sm:bottom-12 sm:left-12 text-ivory max-w-2xl space-y-2">
+          <div className="absolute bottom-6 left-6 right-6 sm:bottom-12 sm:left-12 sm:right-12 text-ivory max-w-2xl space-y-2">
             <span className="text-gold text-xs uppercase tracking-luxurious font-semibold block">
               ✦ Curated Chapter ✦
             </span>
@@ -66,7 +66,7 @@ export default function CollectionDetailPage({ params }) {
 
       {/* Collection Products */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div className="flex justify-between items-center border-b border-charcoal/10 pb-4">
+        <div className="flex flex-wrap justify-between items-baseline gap-2 border-b border-charcoal/10 pb-4">
           <h2 className="font-serif-luxury text-2xl font-bold text-charcoal">
             Chapter Garments ({collectionProducts.length})
           </h2>
@@ -75,7 +75,7 @@ export default function CollectionDetailPage({ params }) {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
           {collectionProducts.map((prod) => (
             <ProductCard key={prod.id} product={prod} />
           ))}

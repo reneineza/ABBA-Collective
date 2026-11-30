@@ -63,7 +63,7 @@ export default function AmbassadorPage() {
           </div>
 
           <div className="flex flex-col sm:flex-row items-center gap-4 bg-ivory/10 p-4 border border-gold/30 rounded-sm">
-            <div className="flex-1 text-xs font-mono text-gold truncate">
+            <div className="flex-1 w-full min-w-0 text-xs font-mono text-gold truncate text-center sm:text-left">
               {referralLink}
             </div>
             <button

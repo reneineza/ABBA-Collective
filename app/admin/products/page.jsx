@@ -167,7 +167,7 @@ export default function AdminProductsPage() {
   return (
     <div className="space-y-6">
       {/* Header Bar */}
-      <div className="flex justify-between items-center border-b border-gold/20 pb-4">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 border-b border-gold/20 pb-4">
         <div>
           <h2 className="font-serif-luxury text-2xl font-bold text-ivory">
             Products & Inventory Management
