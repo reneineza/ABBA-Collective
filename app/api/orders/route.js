@@ -11,11 +11,23 @@ import { orderNumber, pointsForPurchase } from '@/lib/utils/orders';
 
 const PAYMENT_PROVIDERS = ['MTN MoMo', 'Airtel Money', 'Card'];
 const MAX_QUANTITY = 20;
+// Abuse limits: orders per visitor (IP address) and per email address in the last hour
+const MAX_ORDERS_PER_IP_PER_HOUR = 5;
+const MAX_ORDERS_PER_EMAIL_PER_HOUR = 3;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function fail(message, status = 400) {
   return NextResponse.json({ error: message }, { status });
 }
+
+// Vercel puts the visitor's address first in x-forwarded-for
+function clientIp(request) {
+  const forwarded = request.headers.get('x-forwarded-for');
+  return (forwarded ? forwarded.split(',')[0] : request.headers.get('x-real-ip') || '').trim().slice(0, 64) || null;
+}
+
+// Escapes LIKE wildcards so an email address is matched exactly (case-insensitively)
+const exactIlike = (value) => value.replace(/[\\%_]/g, (c) => '\\' + c);
 
 // Places an order. Prices, delivery fee and totals are recalculated here from the
 // catalogue; amounts sent by the browser are ignored so they can't be tampered with.
@@ -110,6 +122,23 @@ export async function POST(request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
+  // Unpaid orders older than 24 hours give their stock back before new orders reserve it
+  const { error: expireError } = await admin.rpc('expire_unpaid_orders');
+  if (expireError) console.error('Expiring unpaid orders failed:', expireError.message);
+
+  // Limit how many orders one visitor or email address can place in an hour
+  const ip = clientIp(request);
+  const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const [byIp, byEmail] = await Promise.all([
+    ip
+      ? admin.from('orders').select('id', { count: 'exact', head: true }).eq('client_ip', ip).gte('created_at', hourAgo)
+      : { count: 0 },
+    admin.from('orders').select('id', { count: 'exact', head: true }).ilike('customer_email', exactIlike(email)).gte('created_at', hourAgo),
+  ]);
+  if ((byIp.count ?? 0) >= MAX_ORDERS_PER_IP_PER_HOUR || (byEmail.count ?? 0) >= MAX_ORDERS_PER_EMAIL_PER_HOUR) {
+    return fail('Too many orders in a short time. Please wait a while and try again, or contact us.', 429);
+  }
+
   // Reserve stock before payment; the call takes all items or none and records their cost
   const orderId = randomUUID();
   const { error: stockError } = await admin.rpc('reserve_stock', { items: lineItems, ref: orderId });
@@ -167,6 +196,7 @@ export async function POST(request) {
     payment_provider: paymentProvider,
     transaction_id: payment.transactionId,
     receipt_token: receiptToken,
+    client_ip: ip,
   };
 
   const { error } = await admin.from('orders').insert(order);
@@ -179,9 +209,9 @@ export async function POST(request) {
     );
   }
 
-  // Loyalty points for signed-in customers
+  // Loyalty points for signed-in customers, once the order is paid
   const points = pointsForPurchase(goodsTotal);
-  if (user && points > 0) {
+  if (user && points > 0 && order.status === 'Confirmed') {
     const { error: pointsError } = await admin.from('loyalty_points').insert({
       user_id: user.id,
       points,
@@ -193,5 +223,5 @@ export async function POST(request) {
 
   await sendOrderConfirmation({ order, customerEmail: email });
 
-  return NextResponse.json({ orderId, receiptToken, total });
+  return NextResponse.json({ orderId, receiptToken, total, status: order.status });
 }

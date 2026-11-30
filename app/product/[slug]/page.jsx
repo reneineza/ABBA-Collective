@@ -11,7 +11,7 @@ import { useCatalog } from '@/lib/context/CatalogContext';
 import { stockFor } from '@/lib/catalog';
 import { useCart } from '@/lib/context/CartContext';
 import { useWishlist } from '@/lib/context/WishlistContext';
-import { getProductSchema } from '@/lib/seo/structuredData';
+import { getProductSchema, toJsonLd } from '@/lib/seo/structuredData';
 import { trackProductView } from '@/lib/analytics/analyticsService';
 import { formatPrice } from '@/lib/utils/formatCurrency';
 import { FREE_DELIVERY_THRESHOLD } from '@/lib/utils/delivery';
@@ -103,7 +103,7 @@ export default function ProductDetailPage({ params }) {
       {productSchema && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
+          dangerouslySetInnerHTML={{ __html: toJsonLd(productSchema) }}
         />
       )}
 
