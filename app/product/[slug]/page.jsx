@@ -135,9 +135,21 @@ export default function ProductDetailPage({ params }) {
                 </p>
               )}
               <div className="pt-2 flex items-center justify-between">
-                <p className="text-2xl font-bold text-charcoal tracking-wide">
-                  {formatPrice(product.price)}
-                </p>
+                <div>
+                  <p className="text-2xl font-bold text-charcoal tracking-wide">
+                    {product.sale && (
+                      <span className="mr-3 text-base text-charcoal/40 line-through font-normal">{formatPrice(product.list_price)}</span>
+                    )}
+                    {formatPrice(product.price)}
+                  </p>
+                  {product.sale && (
+                    <p className="text-[11px] font-semibold text-red-700 mt-1">
+                      {product.sale.name} · {product.sale.percent_off}% off
+                      {product.sale.ends_at &&
+                        ` until ${new Date(product.sale.ends_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Africa/Kigali' })}`}
+                    </p>
+                  )}
+                </div>
                 <span className="text-xs uppercase tracking-widest text-olive font-semibold bg-olive/10 px-3 py-1 rounded-sm">
                   {isOutOfStock ? 'Out of Stock' : `In Stock (${stockQuantity} available)`}
                 </span>

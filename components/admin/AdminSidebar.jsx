@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Package, Layers, Tag, ShoppingBag, Users, FileText, Mail, Star, Megaphone, ExternalLink, LogOut, UserCog, Boxes, Truck, Store, Wallet, BarChart3 } from 'lucide-react';
+import { LayoutDashboard, Package, Layers, Tag, ShoppingBag, Users, FileText, Mail, Star, Megaphone, ExternalLink, LogOut, UserCog, Boxes, Truck, Store, Wallet, BarChart3, Percent } from 'lucide-react';
 import { canAccessPage, isOwner, roleName } from '@/lib/roles';
 import { useAuth } from '@/lib/context/AuthContext';
 import BrandLogo from '@/components/BrandLogo';
@@ -31,6 +31,7 @@ export default function AdminSidebar() {
     { name: 'Reports', href: '/admin/reports', icon: BarChart3 },
     { name: 'Customers', href: '/admin/customers', icon: Users },
     { name: 'Reviews', href: '/admin/reviews', icon: Star },
+    { name: 'Discounts & Sales', href: '/admin/promotions', icon: Percent },
     { name: 'Marketing', href: '/admin/marketing', icon: Megaphone },
     { name: 'Journal CMS', href: '/admin/blog', icon: FileText },
     { name: 'Newsletter', href: '/admin/newsletter', icon: Mail },

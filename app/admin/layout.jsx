@@ -45,6 +45,7 @@ export default function AdminLayout({ children }) {
     '/admin/newsletter': 'Newsletter Roster & Subscriber Export',
     '/admin/reviews': 'Product Review Moderation',
     '/admin/marketing': 'Marketing & Brand Campaign Tools',
+    '/admin/promotions': 'Discount Codes & Sales',
     '/admin/staff': 'Staff, Roles & Permissions',
     '/admin/stock': 'Stock Levels & History',
     '/admin/stock/receive': 'Receive a Supplier Delivery',

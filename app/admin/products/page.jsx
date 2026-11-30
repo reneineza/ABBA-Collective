@@ -86,7 +86,16 @@ export default function AdminProductsPage() {
     },
     {
       header: 'Price',
-      cell: (row) => <span className="font-bold text-gold">{formatCurrency(row.price)}</span>,
+      cell: (row) => (
+        <div>
+          <p className="font-bold text-gold">{formatCurrency(row.list_price)}</p>
+          {row.sale && (
+            <p className="text-[10px] text-red-300">
+              {formatCurrency(row.price)} in sale ({row.sale.percent_off}% off)
+            </p>
+          )}
+        </div>
+      ),
     },
     {
       header: 'Variants & Stock',

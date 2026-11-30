@@ -84,7 +84,16 @@ export default function AdminOrdersPage() {
     },
     {
       header: 'Amount',
-      accessor: (row) => <span className="font-bold text-gold">{formatCurrency(row.total_amount)}</span>,
+      accessor: (row) => (
+        <div>
+          <p className="font-bold text-gold">{formatCurrency(row.total_amount)}</p>
+          {Number(row.discount_amount) > 0 && (
+            <p className="text-[10px] text-ivory/50">
+              {row.discount_code}: -{formatCurrency(row.discount_amount)}
+            </p>
+          )}
+        </div>
+      ),
     },
     {
       header: 'Fulfillment Status',

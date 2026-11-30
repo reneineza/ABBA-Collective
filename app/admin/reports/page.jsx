@@ -183,6 +183,9 @@ export default function ReportsPage() {
             <Section title="Revenue">
               <Line label="Website orders" value={formatCurrency(report.revenue.onlineTotal)} />
               <Line label="of which delivery fees" value={formatCurrency(report.revenue.deliveryFees)} muted />
+              {report.revenue.onlineDiscounts > 0 && (
+                <Line label="after discount codes of" value={formatCurrency(report.revenue.onlineDiscounts)} muted />
+              )}
               <Line label="In-store sales" value={formatCurrency(report.revenue.storeTotal)} />
               {report.revenue.storeDiscounts > 0 && (
                 <Line label="after discounts of" value={formatCurrency(report.revenue.storeDiscounts)} muted />
@@ -283,7 +286,7 @@ export default function ReportsPage() {
                     ))}
                   </tbody>
                 </table>
-                <p className="text-[10px] text-ivory/40 pt-2">Product revenue is before in-store discounts.</p>
+                <p className="text-[10px] text-ivory/40 pt-2">Product revenue is before discount codes and in-store discounts.</p>
               </div>
             )}
           </Section>
