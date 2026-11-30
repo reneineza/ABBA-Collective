@@ -45,6 +45,9 @@ export default function AdminHeader({ title = 'Dashboard Overview', onMenu }) {
           <div className="hidden md:block text-left text-xs">
             <p className="font-semibold text-ivory leading-snug">{profile?.full_name || 'Admin User'}</p>
             <p className="text-[10px] text-gold/80">{profile?.email}</p>
+            <Link href="/account?tab=security" className="text-[10px] text-ivory/50 hover:text-gold underline">
+              Password &amp; two-step verification
+            </Link>
           </div>
         </div>
       </div>

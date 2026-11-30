@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { hasPermission, PROFILE_SELECT } from '@/lib/roles';
 import { sendOrderStatus } from '@/lib/email/emailService';
+import { needsSecondFactor } from '@/lib/supabase/mfa';
 
 // Returns one order to whoever is allowed to see it: the customer who placed it,
 // an admin, or anyone holding the private receipt token (guest checkout).
@@ -26,7 +27,8 @@ export async function GET(request, { params }) {
   let allowed = Boolean(token && order.receipt_token && token === order.receipt_token);
   if (!allowed) {
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user: signedIn } } = await supabase.auth.getUser();
+    const user = signedIn && !(await needsSecondFactor(supabase)) ? signedIn : null;
     if (user && order.user_id === user.id) {
       allowed = true;
     } else if (user) {

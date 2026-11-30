@@ -29,5 +29,11 @@ export async function GET(request) {
     return NextResponse.redirect(`${origin}/login?error=${reason}`);
   }
 
+  // Accounts with two-factor authentication enter their 6-digit code before going on
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal?.nextLevel === 'aal2' && aal?.currentLevel !== 'aal2') {
+    return NextResponse.redirect(`${origin}/login/verify?next=${encodeURIComponent(next)}`);
+  }
+
   return NextResponse.redirect(`${origin}${next}`);
 }

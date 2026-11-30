@@ -6,6 +6,8 @@ import { Lock, Mail, Loader2, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import BrandLogo from '@/components/BrandLogo';
 import { isStaff } from '@/lib/roles';
+import MfaPrompt from '@/components/MfaPrompt';
+import GoogleButton from '@/components/GoogleButton';
 
 export default function AdminLoginPage() {
   const [email, setEmail] = useState('');
@@ -14,6 +16,7 @@ export default function AdminLoginPage() {
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [canResend, setCanResend] = useState(false);
+  const [mfaStep, setMfaStep] = useState(false); // password accepted, 6-digit code still needed
   const { signIn, signOut, resendConfirmation } = useAuth();
 
   const handleResend = async () => {
@@ -25,6 +28,18 @@ export default function AdminLoginPage() {
     }
     setCanResend(false);
     setNotice(`A new confirmation link has been sent to ${email}.`);
+  };
+
+  const enterBackOffice = async (profile) => {
+    if (isStaff(profile)) {
+      // Use hard redirect to force full page reload with new auth state
+      window.location.href = '/admin';
+      return;
+    }
+    // Don't leave a customer signed in from the admin login page
+    await signOut();
+    setMfaStep(false);
+    setError('Access denied. This account does not have staff access. Ask the owner to add you on the Staff page.');
   };
 
   const handleLogin = async (e) => {
@@ -40,13 +55,10 @@ export default function AdminLoginPage() {
       if (!result.success) {
         setError(result.error);
         setCanResend(Boolean(result.needsConfirmation));
-      } else if (isStaff(result.profile)) {
-        // Use hard redirect to force full page reload with new auth state
-        window.location.href = '/admin';
+      } else if (result.mfaRequired) {
+        setMfaStep(true);
       } else {
-        // Don't leave a customer signed in from the admin login page
-        await signOut();
-        setError('Access denied. This account does not have staff access. Ask the owner to add you on the Staff page.');
+        await enterBackOffice(result.profile);
       }
     } catch (err) {
       setError(err.message || 'Failed to authenticate. Please check your credentials.');
@@ -75,6 +87,10 @@ export default function AdminLoginPage() {
           </p>
         </div>
 
+        {mfaStep ? (
+          <MfaPrompt dark onVerified={enterBackOffice} />
+        ) : (
+        <>
         <form onSubmit={handleLogin} className="space-y-6">
           {error && (
             <div className="p-4 bg-red-900/20 border border-red-500/30 text-red-400 text-xs rounded-sm">
@@ -144,6 +160,14 @@ export default function AdminLoginPage() {
             )}
           </button>
         </form>
+        <div className="mt-6 space-y-4">
+          <div className="flex items-center gap-3 text-[10px] uppercase tracking-widest text-ivory/30">
+            <span className="flex-1 h-px bg-gold/15" /> or <span className="flex-1 h-px bg-gold/15" />
+          </div>
+          <GoogleButton dark next="/admin" onError={setError} />
+        </div>
+        </>
+        )}
 
         <div className="mt-8 text-center">
           <Link href="/" className="text-xs text-charcoal-muted hover:text-ivory transition-colors">

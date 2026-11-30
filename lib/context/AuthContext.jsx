@@ -12,7 +12,8 @@ function friendlyAuthError(error) {
   if (/invalid login credentials/i.test(message)) return 'Incorrect email or password.';
   if (/email not confirmed/i.test(message)) return 'Please confirm your email first. Check your inbox for the confirmation link.';
   if (/already registered|already exists/i.test(message)) return 'An account with this email already exists. Please sign in instead.';
-  if (/password should be|weak password/i.test(message)) return 'Please choose a stronger password (at least 6 characters).';
+  if (/password should|weak password|weak_password/i.test(message)) return 'Please choose a stronger password: at least 10 characters with upper- and lowercase letters, a number and a symbol.';
+  if (/invalid totp|invalid.*code|expired/i.test(message)) return 'That code is not right or has expired. Enter the current 6-digit code from your authenticator app.';
   if (/rate limit|too many/i.test(message)) return 'Too many attempts. Please wait a few minutes and try again.';
   if (/failed to fetch|network/i.test(message)) return 'Could not reach the server. Please check your connection and try again.';
   return message || 'Something went wrong. Please try again.';
@@ -29,6 +30,14 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const profileUserId = useRef(null);
+  // True when this account uses two-factor authentication and the 6-digit code hasn't
+  // been entered yet in this session (until then the database hides personal data)
+  const [mfaRequired, setMfaRequired] = useState(false);
+
+  const needsMfa = async (supabase) => {
+    const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    return data?.nextLevel === 'aal2' && data?.currentLevel !== 'aal2';
+  };
 
   const fetchProfile = async (userId) => {
     const supabase = getBrowserClient();
@@ -50,17 +59,18 @@ export function AuthProvider({ children }) {
       localStorage.removeItem('abba_demo_user');
     } catch {}
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       const nextUser = session?.user ?? null;
       setUser(nextUser);
 
       if (!nextUser) {
         profileUserId.current = null;
         setProfile(null);
+        setMfaRequired(false);
         setLoading(false);
         return;
       }
-      if (profileUserId.current === nextUser.id) {
+      if (profileUserId.current === nextUser.id && event !== 'MFA_CHALLENGE_VERIFIED') {
         setLoading(false);
         return;
       }
@@ -68,6 +78,14 @@ export function AuthProvider({ children }) {
       // Supabase calls must not be awaited inside this callback, so defer the fetch
       setLoading(true);
       setTimeout(async () => {
+        if (await needsMfa(supabase)) {
+          profileUserId.current = null;
+          setProfile(null);
+          setMfaRequired(true);
+          setLoading(false);
+          return;
+        }
+        setMfaRequired(false);
         const data = await fetchProfile(nextUser.id);
         profileUserId.current = nextUser.id;
         setProfile(data);
@@ -111,11 +129,42 @@ export function AuthProvider({ children }) {
       };
     }
 
+    setUser(data.user);
+    if (await needsMfa(supabase)) {
+      setMfaRequired(true);
+      return { success: true, mfaRequired: true };
+    }
     const signedInProfile = await fetchProfile(data.user.id);
     profileUserId.current = data.user.id;
-    setUser(data.user);
     setProfile(signedInProfile);
     return { success: true, profile: signedInProfile };
+  };
+
+  // Second step of sign-in for accounts with two-factor authentication
+  const verifyMfa = async (code) => {
+    const supabase = getBrowserClient();
+    const { data: factors, error: listError } = await supabase.auth.mfa.listFactors();
+    const factor = factors?.totp?.find((f) => f.status === 'verified');
+    if (listError || !factor) return { success: false, error: 'No authenticator app is set up for this account.' };
+    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code: String(code).replace(/\s/g, '') });
+    if (error) return { success: false, error: friendlyAuthError(error) };
+    const { data: { user: verifiedUser } } = await supabase.auth.getUser();
+    const verifiedProfile = await fetchProfile(verifiedUser.id);
+    profileUserId.current = verifiedUser.id;
+    setMfaRequired(false);
+    setProfile(verifiedProfile);
+    return { success: true, profile: verifiedProfile };
+  };
+
+  // Google sign-in: Google sends the person back to /auth/callback, then to `next`
+  const signInWithGoogle = async (next = '/account') => {
+    const supabase = getBrowserClient();
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: callbackUrl(next) },
+    });
+    if (error) return { success: false, error: friendlyAuthError(error) };
+    return { success: true };
   };
 
   const signOut = async () => {
@@ -177,6 +226,9 @@ export function AuthProvider({ children }) {
         loading,
         signUp,
         signIn,
+        signInWithGoogle,
+        verifyMfa,
+        mfaRequired,
         signOut,
         resetPassword,
         resendConfirmation,
