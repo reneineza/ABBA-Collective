@@ -1,4 +1,5 @@
 import React from 'react';
+import { BUSINESS_CONTACT } from '@/lib/utils/rwanda';
 
 export const metadata = {
   title: 'Returns Policy | ABBA',
@@ -29,7 +30,7 @@ export default function ReturnsPolicyPage() {
           <section className="space-y-2">
             <h2 className="font-serif-luxury text-2xl font-bold text-charcoal">2. Initiating a Return</h2>
             <p>
-              Contact our Client Concierge on WhatsApp or by phone at <strong>+250 789 284 564</strong>, or by email at <strong>info@abbacollective.com</strong>, with your order reference number. We will confirm your return and arrange with you how the garment gets back to our Kigali studio.
+              Contact our Client Concierge on WhatsApp or by phone at <strong>{BUSINESS_CONTACT.phone}</strong>, or by email at <strong>{BUSINESS_CONTACT.email}</strong>, with your order reference number. We will confirm your return and arrange with you how the garment gets back to our Kigali studio.
             </p>
           </section>
 

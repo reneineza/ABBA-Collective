@@ -373,6 +373,12 @@ function Composer({ profile, onClose, onSent, setMessage }) {
             <p className="text-sm text-ivory">
               {audience === null ? 'Counting…' : <><strong className="text-gold">{audience.count}</strong> subscriber{audience.count === 1 ? '' : 's'} match</>}
             </p>
+            {audience?.allowance != null && (
+              <p className={`text-[11px] ${audience.count > audience.allowance ? 'text-red-300' : 'text-ivory/50'}`}>
+                Brevo can send {audience.allowance} more campaign emails today ({audience.reserved} kept for order emails).
+                {audience.count > audience.allowance && ' Narrow the audience or schedule it for tomorrow.'}
+              </p>
+            )}
           </section>
 
           <section className="bg-charcoal border border-gold/20 p-5 rounded-sm space-y-4">

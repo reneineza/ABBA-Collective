@@ -1,4 +1,5 @@
 import React from 'react';
+import { BUSINESS_CONTACT } from '@/lib/utils/rwanda';
 
 export const metadata = {
   title: 'Privacy Policy | ABBA',
@@ -47,7 +48,7 @@ export default function PrivacyPolicyPage() {
               We process personal data in accordance with Law Nº 058/2021 of 13/10/2021 relating to the protection of personal data and privacy in Rwanda. You have the right to access the personal data we hold about you, to request its correction or deletion, and to object to its use for marketing, including unsubscribing from our newsletter at any time.
             </p>
             <p>
-              To exercise these rights, contact us at <strong>info@abbacollective.com</strong> or <strong>+250 789 284 564</strong>.
+              To exercise these rights, contact us at <strong>{BUSINESS_CONTACT.email}</strong> or <strong>{BUSINESS_CONTACT.phone}</strong>.
             </p>
           </section>
         </div>

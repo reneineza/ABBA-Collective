@@ -6,7 +6,7 @@ import { fetchProductsByIds, stockFor } from '@/lib/catalog';
 import { getDeliveryFee } from '@/lib/utils/delivery';
 import { getProvinceForDistrict, isValidRwandaPhone, isPhoneOnNetwork, formatRwandaPhone } from '@/lib/utils/rwanda';
 import { createPayment } from '@/lib/payments/paymentService';
-import { sendOrderReceived } from '@/lib/email/emailService';
+import { sendOrderReceived, sendNewOrderAlert, expireUnpaidOrders } from '@/lib/email/emailService';
 import { subscribe, clientIp } from '@/lib/email/subscriptions';
 import { orderNumber, pointsForPurchase } from '@/lib/utils/orders';
 
@@ -118,8 +118,12 @@ export async function POST(request) {
   const { data: { user } } = await supabase.auth.getUser();
 
   // Unpaid orders older than 24 hours give their stock back before new orders reserve it
-  const { error: expireError } = await admin.rpc('expire_unpaid_orders');
-  if (expireError) console.error('Expiring unpaid orders failed:', expireError.message);
+  const origin = new URL(request.url).origin;
+  try {
+    await expireUnpaidOrders({ admin, origin });
+  } catch (err) {
+    console.error('Expiring unpaid orders failed:', err.message);
+  }
 
   // Limit how many orders one visitor or email address can place in an hour
   const ip = clientIp(request);
@@ -225,7 +229,7 @@ export async function POST(request) {
     }
   }
 
-  await sendOrderReceived({ order, origin: new URL(request.url).origin });
+  await Promise.all([sendOrderReceived({ order, origin }), sendNewOrderAlert({ admin, order, origin })]);
 
   return NextResponse.json({ orderId, receiptToken, total, status: order.status });
 }
