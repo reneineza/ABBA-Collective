@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/context/AuthContext';
 // "Continue with Google": Google signs the person in (or creates their account the first
 // time) and sends them back to /auth/callback, then to `next` (a path, or a function
 // returning one, read when clicked).
-export default function GoogleButton({ next = '/account', label = 'Continue with Google', dark = false, onError }) {
+export default function GoogleButton({ next = '/auth/landing', label = 'Continue with Google', dark = false, onError }) {
   const { signInWithGoogle } = useAuth();
   const [loading, setLoading] = useState(false);
 

@@ -9,7 +9,7 @@ import { useAuth } from '@/lib/context/AuthContext';
 // entered its 6-digit code. The middleware and /auth/callback send people here.
 function nextPath() {
   const next = new URLSearchParams(window.location.search).get('next');
-  return next && next.startsWith('/') && !next.startsWith('//') ? next : '/account';
+  return next && next.startsWith('/') && !next.startsWith('//') ? next : '/auth/landing';
 }
 
 export default function VerifyPage() {

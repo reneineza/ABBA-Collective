@@ -31,6 +31,11 @@ export default function AdminLoginPage() {
   };
 
   const enterBackOffice = async (profile) => {
+    // Profile couldn't be loaded in the browser: let the server decide from the database
+    if (!profile) {
+      window.location.href = '/auth/landing';
+      return;
+    }
     if (isStaff(profile)) {
       // Use hard redirect to force full page reload with new auth state
       window.location.href = '/admin';

@@ -9,9 +9,10 @@ export async function GET(request) {
   const code = searchParams.get('code');
   const tokenHash = searchParams.get('token_hash');
   const type = searchParams.get('type');
-  const nextParam = searchParams.get('next') || '/account';
+  // Without a specific destination, /auth/landing picks the portal for the person's role
+  const nextParam = searchParams.get('next') || '/auth/landing';
   // Only allow redirects within this site
-  const next = nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : '/account';
+  const next = nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : '/auth/landing';
 
   const supabase = await createClient();
   let error = null;

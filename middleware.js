@@ -71,7 +71,7 @@ export async function middleware(request) {
 
   // Signed-in customers don't need the sign-in or registration pages
   if ((pathname === '/login' || pathname === '/register') && user) {
-    return redirectTo('/account');
+    return redirectTo('/auth/landing'); // staff → /admin, customers → /account
   }
 
   return response;
