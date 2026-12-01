@@ -14,6 +14,7 @@ export default function AdminLayout({ children }) {
   const { user, profile, loading } = useAuth();
   const [isAdminAuthorized, setIsAdminAuthorized] = useState(false);
   const [checkingAuth, setCheckingAuth] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
   // Close the phone menu whenever the page changes
@@ -28,11 +29,26 @@ export default function AdminLayout({ children }) {
     // Wait until the session and profile have loaded; the database's role is the only source of truth
     if (loading) return;
 
-    if (!user || !isStaff(profile)) {
+    if (!user) {
+      window.location.href = '/admin/login';
+    } else if (!profile) {
+      // Signed in but the profile didn't load: let the server decide once (staff stay in
+      // /admin); if it still fails, say so instead of looping
+      let retried = false;
+      try {
+        retried = sessionStorage.getItem('abba_profile_retry') === '1';
+        sessionStorage.setItem('abba_profile_retry', '1');
+      } catch {}
+      if (!retried) window.location.href = '/auth/landing';
+      else setLoadFailed(true);
+    } else if (!isStaff(profile)) {
       window.location.href = '/admin/login';
     } else if (!canAccessPage(profile, pathname)) {
       window.location.href = '/admin';
     } else {
+      try {
+        sessionStorage.removeItem('abba_profile_retry');
+      } catch {}
       setIsAdminAuthorized(true);
       setCheckingAuth(false);
     }
@@ -66,6 +82,22 @@ export default function AdminLayout({ children }) {
     return (
       <div className="min-h-screen bg-charcoal-dark font-sans selection:bg-gold selection:text-charcoal text-ivory">
         {children}
+      </div>
+    );
+  }
+
+  if (loadFailed) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-charcoal-dark text-ivory p-6 text-center">
+        <div className="space-y-4 max-w-sm">
+          <p className="text-sm">We couldn't load your account details. Please check your connection and try again.</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="px-5 py-2.5 bg-gold text-charcoal text-xs uppercase tracking-widest font-bold"
+          >
+            Try again
+          </button>
+        </div>
       </div>
     );
   }

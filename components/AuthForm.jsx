@@ -2,9 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/context/AuthContext';
-import { isStaff } from '@/lib/roles';
 import { Mail, Lock, User, ArrowRight, Loader2, AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import PasswordStrength from './PasswordStrength';
 import MfaPrompt from './MfaPrompt';
@@ -13,7 +11,6 @@ import { isStrongPassword } from '@/lib/passwordPolicy';
 import Button from './Button';
 
 export default function AuthForm({ mode = 'login' }) {
-  const router = useRouter();
   const { user, profile, loading: authLoading, mfaRequired, signIn, signUp, resetPassword, resendConfirmation, updatePassword } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [mfaStep, setMfaStep] = useState(false); // signed in with password; 6-digit code still needed
@@ -39,10 +36,16 @@ export default function AuthForm({ mode = 'login' }) {
     }
   }, []);
 
-  // Where to go after signing in: ?next=/path on this site, otherwise the account page
+  // Where to go after signing in: ?next=/path on this site, otherwise /auth/landing, which
+  // sends staff to their portal (/admin) and customers to their account
   const redirectTarget = () => {
     const next = new URLSearchParams(window.location.search).get('next');
-    return next && next.startsWith('/') && !next.startsWith('//') ? next : '/account';
+    return next && next.startsWith('/') && !next.startsWith('//') ? next : '/auth/landing';
+  };
+
+  // Full page load so the server (middleware, landing) sees the new session cookies
+  const goAfterSignIn = () => {
+    window.location.href = redirectTarget();
   };
 
   const handleResend = async () => {
@@ -104,7 +107,7 @@ export default function AuthForm({ mode = 'login' }) {
           setMfaStep(true);
           return;
         }
-        router.push(redirectTarget());
+        goAfterSignIn();
       } else if (mode === 'register') {
         const res = await signUp(email, password, fullName);
         if (!res.success) {
@@ -125,7 +128,7 @@ export default function AuthForm({ mode = 'login' }) {
           setCanResend(true);
         } else {
           setSuccessMsg('Account created successfully. Welcome to ABBA.');
-          setTimeout(() => router.push('/account'), 1000);
+          setTimeout(() => (window.location.href = '/auth/landing'), 1000);
         }
       } else if (mode === 'forgot-password') {
         const res = await resetPassword(email);
@@ -144,7 +147,7 @@ export default function AuthForm({ mode = 'login' }) {
         setConfirmPassword('');
         setSuccessMsg('Your password has been updated.');
         // New staff set their first password here, then go to their portal
-        setTimeout(() => router.push(isStaff(profile) ? '/admin' : '/account'), 1500);
+        setTimeout(() => (window.location.href = '/auth/landing'), 1500);
       }
     } catch (err) {
       setErrorMsg(err.message || 'An error occurred. Please try again.');
@@ -161,7 +164,7 @@ export default function AuthForm({ mode = 'login' }) {
   if (mfaStep || (mode === 'reset-password' && user && mfaRequired)) {
     return (
       <div className="w-full max-w-md mx-auto bg-ivory-light border border-charcoal/10 rounded-sm p-8 shadow-card">
-        <MfaPrompt onVerified={() => (mode === 'login' ? router.push(redirectTarget()) : setMfaStep(false))} />
+        <MfaPrompt onVerified={() => (mode === 'login' ? goAfterSignIn() : setMfaStep(false))} />
       </div>
     );
   }
@@ -229,7 +232,7 @@ export default function AuthForm({ mode = 'login' }) {
 
       {(mode === 'login' || mode === 'register') && (
         <div className="space-y-4">
-          <GoogleButton next={mode === 'login' ? redirectTarget : '/account'} onError={setErrorMsg} />
+          <GoogleButton next={mode === 'login' ? redirectTarget : '/auth/landing'} onError={setErrorMsg} />
           <div className="flex items-center gap-3 text-[10px] uppercase tracking-widest text-charcoal/40">
             <span className="flex-1 h-px bg-charcoal/10" /> or with email <span className="flex-1 h-px bg-charcoal/10" />
           </div>

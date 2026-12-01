@@ -39,14 +39,20 @@ export function AuthProvider({ children }) {
     return data?.nextLevel === 'aal2' && data?.currentLevel !== 'aal2';
   };
 
+  // Retries briefly: right after sign-in the request can race the new session, and a
+  // missing profile must never make staff look like customers
   const fetchProfile = async (userId) => {
     const supabase = getBrowserClient();
-    const { data, error } = await supabase.from('profiles').select(PROFILE_SELECT).eq('id', userId).single();
-    if (error) {
-      console.error('Could not load profile:', error.message);
-      return null;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      const { data, error } = await supabase.from('profiles').select(PROFILE_SELECT).eq('id', userId).maybeSingle();
+      if (data) return data;
+      if (attempt === 3) {
+        console.error('Could not load profile:', error?.message || 'not found');
+        return null;
+      }
+      await new Promise((r) => setTimeout(r, 400 * attempt));
     }
-    return data;
+    return null;
   };
 
   // Session: INITIAL_SESSION on load, then sign-in/out, token refresh and changes made
@@ -157,7 +163,7 @@ export function AuthProvider({ children }) {
   };
 
   // Google sign-in: Google sends the person back to /auth/callback, then to `next`
-  const signInWithGoogle = async (next = '/account') => {
+  const signInWithGoogle = async (next = '/auth/landing') => {
     const supabase = getBrowserClient();
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
