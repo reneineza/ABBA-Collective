@@ -8,6 +8,7 @@ import PasswordStrength from './PasswordStrength';
 import MfaPrompt from './MfaPrompt';
 import GoogleButton from './GoogleButton';
 import { isStrongPassword } from '@/lib/passwordPolicy';
+import { afterSignInPath } from '@/lib/utils/redirects';
 import Button from './Button';
 
 export default function AuthForm({ mode = 'login' }) {
@@ -36,12 +37,8 @@ export default function AuthForm({ mode = 'login' }) {
     }
   }, []);
 
-  // Where to go after signing in: ?next=/path on this site, otherwise /auth/landing, which
-  // sends staff to their portal (/admin) and customers to their account
-  const redirectTarget = () => {
-    const next = new URLSearchParams(window.location.search).get('next');
-    return next && next.startsWith('/') && !next.startsWith('//') ? next : '/auth/landing';
-  };
+  // Where to go after signing in (staff → their portal, see afterSignInPath)
+  const redirectTarget = () => afterSignInPath(new URLSearchParams(window.location.search).get('next'));
 
   // Full page load so the server (middleware, landing) sees the new session cookies
   const goAfterSignIn = () => {

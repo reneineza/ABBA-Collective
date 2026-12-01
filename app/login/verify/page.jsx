@@ -4,13 +4,11 @@ import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import MfaPrompt from '@/components/MfaPrompt';
 import { useAuth } from '@/lib/context/AuthContext';
+import { afterSignInPath } from '@/lib/utils/redirects';
 
 // Two-step verification for a session that has signed in (password or Google) but not yet
 // entered its 6-digit code. The middleware and /auth/callback send people here.
-function nextPath() {
-  const next = new URLSearchParams(window.location.search).get('next');
-  return next && next.startsWith('/') && !next.startsWith('//') ? next : '/auth/landing';
-}
+const nextPath = () => afterSignInPath(new URLSearchParams(window.location.search).get('next'));
 
 export default function VerifyPage() {
   const router = useRouter();
