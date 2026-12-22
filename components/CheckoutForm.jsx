@@ -97,7 +97,7 @@ export default function CheckoutForm() {
   const isMobileMoney = paymentProvider !== 'Card';
 
   const handleProceedToPayment = () => {
-    trackCheckoutStarted(cartTotal, cart.length);
+    trackCheckoutStarted(cart);
     setStep(4);
   };
 
@@ -143,7 +143,7 @@ export default function CheckoutForm() {
         return;
       }
 
-      trackPurchase(result.orderId, result.total);
+      trackPurchase(result.orderId, result.total, cart);
       clearCart();
       const params = new URLSearchParams({ order: result.orderId });
       if (!user) params.set('token', result.receiptToken);

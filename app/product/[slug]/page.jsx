@@ -50,12 +50,12 @@ export default function ProductDetailPage({ params }) {
     }
   }, [product?.id]);
 
-  // Track Product View Analytics
+  // Analytics: one product view per product opened
   React.useEffect(() => {
     if (product) {
       trackProductView(product);
     }
-  }, [product]);
+  }, [product?.id]);
 
   const productSchema = getProductSchema(product);
 

@@ -1,5 +1,7 @@
 import './globals.css';
 import Navbar from '@/components/Navbar';
+import GoogleAnalytics from '@/components/GoogleAnalytics';
+import CookieConsent from '@/components/CookieConsent';
 import Footer from '@/components/Footer';
 import CartDrawer from '@/components/CartDrawer';
 import { CartProvider } from '@/lib/context/CartContext';
@@ -55,6 +57,8 @@ export default function RootLayout({ children }) {
                 <CartDrawer />
                 <main className="flex-grow">{children}</main>
                 <Footer />
+                <CookieConsent />
+                <GoogleAnalytics />
               </CartProvider>
             </WishlistProvider>
           </CatalogProvider>

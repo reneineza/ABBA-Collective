@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import NewsletterForm from './NewsletterForm';
 import BrandLogo from './BrandLogo';
+import { GA_ID, openCookieSettings } from '@/lib/analytics/consent';
 
 export default function Footer() {
   const pathname = usePathname();
@@ -115,6 +116,14 @@ export default function Footer() {
             <Link href="/privacy-policy" className="hover:text-gold transition-colors">
               Privacy Policy
             </Link>
+            <Link href="/cookie-policy" className="hover:text-gold transition-colors">
+              Cookies
+            </Link>
+            {GA_ID && (
+              <button type="button" onClick={openCookieSettings} className="hover:text-gold transition-colors">
+                Cookie Settings
+              </button>
+            )}
             <Link href="/terms" className="hover:text-gold transition-colors">
               Terms
             </Link>

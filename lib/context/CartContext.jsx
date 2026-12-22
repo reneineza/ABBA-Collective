@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { safeJsonParse } from '@/lib/utils/json';
 import { useCatalog } from '@/lib/context/CatalogContext';
+import { trackAddToCart } from '@/lib/analytics/analyticsService';
 
 const CartContext = createContext(null);
 
@@ -60,6 +61,7 @@ export function CartProvider({ children }) {
 
   const addItem = (product, selectedSize = 'M', selectedColor = 'Charcoal', quantity = 1) => {
     const itemKey = `${product.id}-${selectedSize}-${selectedColor}`;
+    trackAddToCart(product, quantity, { size: selectedSize, color: selectedColor });
     const mainImage = product.images && product.images.length > 0 
       ? product.images[0].image_url 
       : (product.image_url || 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?q=80&w=800');

@@ -1,5 +1,7 @@
 import React from 'react';
+import Link from 'next/link';
 import { BUSINESS_CONTACT } from '@/lib/utils/rwanda';
+import { GA_ID } from '@/lib/analytics/consent';
 
 export const metadata = {
   title: 'Privacy Policy | ABBA',
@@ -49,6 +51,17 @@ export default function PrivacyPolicyPage() {
             </p>
             <p>
               To exercise these rights, contact us at <strong>{BUSINESS_CONTACT.email}</strong> or <strong>{BUSINESS_CONTACT.phone}</strong>.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="font-serif-luxury text-2xl font-bold text-charcoal">5. Cookies</h2>
+            <p>
+              We use cookies and browser storage that keep you signed in and remember your shopping bag and wishlist.
+              {GA_ID
+                ? ' With your permission only, we also use Google Analytics to understand how visitors use the site; you can change your choice anytime with Cookie Settings at the bottom of the page.'
+                : ' We do not use analytics or tracking cookies.'}{' '}
+              We do not use advertising cookies. See our <Link href="/cookie-policy" className="text-gold underline hover:text-charcoal">Cookie Policy</Link> for the full list.
             </p>
           </section>
         </div>
