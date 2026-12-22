@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import AdminHeader from '@/components/admin/AdminHeader';
@@ -8,14 +8,65 @@ import { useAuth } from '@/lib/context/AuthContext';
 import { isStaff, canAccessPage } from '@/lib/roles';
 import { ShieldCheck, Loader2 } from 'lucide-react';
 
+// Staff are signed out after this long without activity (shared shop computers).
+// Activity in any open back-office tab counts.
+const IDLE_LIMIT_MS = 30 * 60 * 1000;
+const LAST_ACTIVE_KEY = 'abba_admin_last_active';
+
 export default function AdminLayout({ children }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, profile, loading } = useAuth();
+  const { user, profile, loading, signOut } = useAuth();
+  const idleSignOut = useRef(false); // set while signing out for inactivity
   const [isAdminAuthorized, setIsAdminAuthorized] = useState(false);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // Auto sign-out when idle, and never show a back-office page the browser kept in memory
+  // (e.g. pressing Back after signing out): reload it so sign-in is checked again
+  useEffect(() => {
+    if (!isAdminAuthorized) return;
+    const markActive = () => {
+      try {
+        localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
+      } catch {}
+    };
+    markActive();
+    let lastMark = Date.now();
+    const onActivity = () => {
+      if (Date.now() - lastMark > 15000) {
+        lastMark = Date.now();
+        markActive();
+      }
+    };
+    const activity = ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'];
+    activity.forEach((name) => window.addEventListener(name, onActivity, { passive: true }));
+
+    const timer = setInterval(async () => {
+      let lastActive = Date.now();
+      try {
+        lastActive = Number(localStorage.getItem(LAST_ACTIVE_KEY)) || Date.now();
+      } catch {}
+      if (Date.now() - lastActive > IDLE_LIMIT_MS) {
+        clearInterval(timer);
+        idleSignOut.current = true;
+        await signOut().catch(() => {});
+        window.location.href = '/admin/login?reason=idle';
+      }
+    }, 30000);
+
+    const onPageShow = (e) => {
+      if (e.persisted) window.location.reload();
+    };
+    window.addEventListener('pageshow', onPageShow);
+
+    return () => {
+      activity.forEach((name) => window.removeEventListener(name, onActivity));
+      clearInterval(timer);
+      window.removeEventListener('pageshow', onPageShow);
+    };
+  }, [isAdminAuthorized]);
 
   // Close the phone menu whenever the page changes
   useEffect(() => setMenuOpen(false), [pathname]);
@@ -27,7 +78,7 @@ export default function AdminLayout({ children }) {
     }
 
     // Wait until the session and profile have loaded; the database's role is the only source of truth
-    if (loading) return;
+    if (loading || idleSignOut.current) return;
 
     if (!user) {
       window.location.href = '/admin/login';

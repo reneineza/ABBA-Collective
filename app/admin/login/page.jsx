@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/context/AuthContext';
 import { Lock, Mail, Loader2, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
@@ -17,6 +17,13 @@ export default function AdminLoginPage() {
   const [notice, setNotice] = useState(null);
   const [canResend, setCanResend] = useState(false);
   const [mfaStep, setMfaStep] = useState(false); // password accepted, 6-digit code still needed
+
+  // Explain an automatic sign-out
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('reason') === 'idle') {
+      setNotice('You were signed out after 30 minutes without activity. Please sign in again.');
+    }
+  }, []);
   const { signIn, signOut, resendConfirmation } = useAuth();
 
   const handleResend = async () => {

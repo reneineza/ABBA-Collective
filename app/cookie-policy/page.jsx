@@ -48,6 +48,12 @@ const STORAGE = [
     duration: 'Until you clear your browser data',
   },
   {
+    name: 'abba_admin_last_active',
+    purpose: 'Staff only: the time of your last activity in the back office, to sign you out after 30 minutes without activity.',
+    type: 'Strictly necessary',
+    duration: 'Until you clear your browser data',
+  },
+  {
     name: 'abba_profile_retry',
     purpose: 'Staff only: prevents a loading loop if the back office cannot load your account details.',
     type: 'Functional',

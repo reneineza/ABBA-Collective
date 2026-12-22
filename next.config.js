@@ -25,7 +25,14 @@ const nextConfig = {
     ],
   },
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    // Private areas: never indexed by search engines
+    const noIndex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      ...['/admin', '/admin/:path*', '/account', '/account/:path*', '/orders/:path*', '/login/verify', '/reset-password'].map(
+        (source) => ({ source, headers: noIndex })
+      ),
+    ];
   },
 };
 

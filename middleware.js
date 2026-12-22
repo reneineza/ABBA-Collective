@@ -32,6 +32,13 @@ export async function middleware(request) {
   const user = supabase ? (await supabase.auth.getUser()).data.user : null;
   const { pathname, search } = request.nextUrl;
 
+  // Private pages: browsers must not keep a copy (e.g. shown again with Back after signing
+  // out on a shared shop computer)
+  const privatePage = () => {
+    response.headers.set('Cache-Control', 'private, no-store, max-age=0');
+    return response;
+  };
+
   const redirectTo = (path, params = {}) => {
     const url = request.nextUrl.clone();
     url.pathname = path;
@@ -58,7 +65,7 @@ export async function middleware(request) {
     const { data: profile } = await supabase.from('profiles').select(PROFILE_SELECT).eq('id', user.id).single();
     if (!isStaff(profile)) return redirectTo('/admin/login');
     if (!canAccessPage(profile, pathname)) return redirectTo('/admin');
-    return response;
+    return privatePage();
   }
 
   // Order history needs an account. Single receipts (/orders/<id>) are checked by
@@ -66,7 +73,7 @@ export async function middleware(request) {
   if (pathname.startsWith('/account') || pathname === '/orders') {
     if (!user) return redirectTo('/login', { next: pathname + search });
     if (await needsCode()) return redirectTo('/login/verify', { next: pathname + search });
-    return response;
+    return privatePage();
   }
 
   // Signed-in customers don't need the sign-in or registration pages
