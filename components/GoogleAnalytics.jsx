@@ -8,7 +8,7 @@ import { GA_ID, CONSENT_EVENT, getConsent, deleteAnalyticsCookies } from '@/lib/
 // Google Analytics 4, loaded only after the visitor accepts analytics cookies, and never
 // for the back office (/admin), so staff work doesn't mix with customer data. Page views,
 // including moves between pages inside the site, are recorded by GA itself.
-export default function GoogleAnalytics() {
+export default function GoogleAnalytics({ nonce }) {
   const pathname = usePathname();
   const [consent, setConsentState] = useState(null);
 
@@ -34,8 +34,8 @@ export default function GoogleAnalytics() {
   if (!GA_ID || consent !== true || inAdmin) return null;
   return (
     <>
-      <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" />
-      <Script id="ga-init" strategy="afterInteractive">
+      <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" nonce={nonce} />
+      <Script id="ga-init" strategy="afterInteractive" nonce={nonce}>
         {`window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
 window.gtag = gtag;

@@ -1,4 +1,5 @@
 import './globals.css';
+import { headers } from 'next/headers';
 import Navbar from '@/components/Navbar';
 import GoogleAnalytics from '@/components/GoogleAnalytics';
 import CookieConsent from '@/components/CookieConsent';
@@ -30,8 +31,11 @@ export const viewport = {
   themeColor: '#1C1C1C',
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
   const orgSchema = getOrganizationSchema();
+  // Per-request nonce from middleware.js (Content Security Policy); reading it renders
+  // pages per request, which a nonce requires
+  const nonce = (await headers()).get('x-nonce') || undefined;
 
   return (
     // suppressHydrationWarning: browser extensions inject attributes on <html> (e.g. crxlauncher-bridged)
@@ -45,6 +49,7 @@ export default function RootLayout({ children }) {
         />
         <script
           type="application/ld+json"
+          nonce={nonce}
           dangerouslySetInnerHTML={{ __html: toJsonLd(orgSchema) }}
         />
       </head>
@@ -58,7 +63,7 @@ export default function RootLayout({ children }) {
                 <main className="flex-grow">{children}</main>
                 <Footer />
                 <CookieConsent />
-                <GoogleAnalytics />
+                <GoogleAnalytics nonce={nonce} />
               </CartProvider>
             </WishlistProvider>
           </CatalogProvider>
