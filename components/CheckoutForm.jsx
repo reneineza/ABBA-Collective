@@ -7,8 +7,8 @@ import { useAuth } from '@/lib/context/AuthContext';
 import { trackCheckoutStarted, trackPurchase } from '@/lib/analytics/analyticsService';
 import { formatCurrency } from '@/lib/utils/formatCurrency';
 import { getDeliveryFee, getDeliveryZone } from '@/lib/utils/delivery';
-import { isValidRwandaPhone, isPhoneOnNetwork } from '@/lib/utils/rwanda';
-import { Lock, ArrowRight, ArrowLeft, CreditCard, Smartphone, Loader2, Tag, X } from 'lucide-react';
+import { isValidRwandaPhone, isPhoneOnNetwork, BUSINESS_CONTACT } from '@/lib/utils/rwanda';
+import { Lock, ArrowRight, ArrowLeft, Smartphone, Loader2, Tag, X } from 'lucide-react';
 import AddressForm from './AddressForm';
 import { listAddresses, saveAddress } from '@/lib/addresses';
 import { getBrowserClient } from '@/lib/supabase';
@@ -16,7 +16,6 @@ import { getBrowserClient } from '@/lib/supabase';
 const PAYMENT_METHODS = [
   { id: 'MTN MoMo', label: 'MTN MoMo', hint: '078 / 079', icon: Smartphone },
   { id: 'Airtel Money', label: 'Airtel Money', hint: '072 / 073', icon: Smartphone },
-  { id: 'Card', label: 'Visa / Mastercard', hint: 'Debit or credit', icon: CreditCard },
 ];
 
 export default function CheckoutForm() {
@@ -94,7 +93,6 @@ export default function CheckoutForm() {
   const hasDistrict = Boolean(shippingAddress.district);
   const shippingCost = getDeliveryFee(goodsTotal, shippingAddress.district);
   const grandTotal = goodsTotal + (hasDistrict ? shippingCost : 0);
-  const isMobileMoney = paymentProvider !== 'Card';
 
   const handleProceedToPayment = () => {
     trackCheckoutStarted(cart);
@@ -102,7 +100,7 @@ export default function CheckoutForm() {
   };
 
   const handleCompleteOrder = async () => {
-    if (isMobileMoney && !isPhoneOnNetwork(momoNumber, paymentProvider)) {
+    if (!isPhoneOnNetwork(momoNumber, paymentProvider)) {
       setPaymentError(
         `Enter a valid ${paymentProvider} number (${PAYMENT_METHODS.find((m) => m.id === paymentProvider).hint}).`
       );
@@ -126,7 +124,7 @@ export default function CheckoutForm() {
           contact: { email, fullName, phone },
           shippingAddress,
           paymentProvider,
-          momoNumber: isMobileMoney ? momoNumber : undefined,
+          momoNumber,
           discountCode: discount?.code,
           marketingOptIn: newsOptIn,
         }),
@@ -384,12 +382,12 @@ export default function CheckoutForm() {
                 Step 4: Select Payment Method
               </h3>
               <p className="text-xs text-charcoal/60 font-light">
-                Pay securely with Mobile Money or card. All amounts are charged in Rwandan Francs (RWF).
+                Nothing is charged now. We will call you to arrange payment in Rwandan Francs (RWF).
               </p>
             </div>
 
             {/* Provider Selection Cards */}
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 gap-3">
               {PAYMENT_METHODS.map(({ id, label, hint, icon: Icon }) => (
                 <button
                   key={id}
@@ -411,30 +409,24 @@ export default function CheckoutForm() {
               ))}
             </div>
 
-            {isMobileMoney ? (
-              <div className="space-y-1.5">
-                <label className="text-[10px] uppercase tracking-widest font-semibold block text-charcoal">
-                  {paymentProvider} Number
-                </label>
-                <input
-                  type="tel"
-                  value={momoNumber}
-                  onChange={(e) => {
-                    setMomoNumber(e.target.value);
-                    setPaymentError('');
-                  }}
-                  placeholder={paymentProvider === 'MTN MoMo' ? '078 812 3456' : '073 812 3456'}
-                  className="w-full p-3.5 text-xs bg-ivory border border-charcoal/20 focus:border-olive focus:outline-none"
-                />
-                <p className="text-[11px] text-charcoal/60">
-                  You'll receive a prompt on this phone. Enter your PIN to approve {formatCurrency(grandTotal)}.
-                </p>
-              </div>
-            ) : (
+            <div className="space-y-1.5">
+              <label className="text-[10px] uppercase tracking-widest font-semibold block text-charcoal">
+                {paymentProvider} Number
+              </label>
+              <input
+                type="tel"
+                value={momoNumber}
+                onChange={(e) => {
+                  setMomoNumber(e.target.value);
+                  setPaymentError('');
+                }}
+                placeholder={paymentProvider === 'MTN MoMo' ? '078 812 3456' : '073 812 3456'}
+                className="w-full p-3.5 text-xs bg-ivory border border-charcoal/20 focus:border-olive focus:outline-none"
+              />
               <p className="text-[11px] text-charcoal/60">
-                You'll be taken to our secure card payment page to complete your Visa or Mastercard payment.
+                We will call you from {BUSINESS_CONTACT.phone} to arrange payment of {formatCurrency(grandTotal)}. ABBA never asks for your PIN.
               </p>
-            )}
+            </div>
 
             {paymentError && <p className="text-xs text-red-600">{paymentError}</p>}
 

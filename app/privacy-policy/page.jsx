@@ -26,7 +26,7 @@ export default function PrivacyPolicyPage() {
           <section className="space-y-2">
             <h2 className="font-serif-luxury text-2xl font-bold text-charcoal">1. Information We Collect</h2>
             <p>
-              When you visit or place an order with ABBA, we collect information necessary to process your purchase, including your full name, delivery address, email address, and phone number. Mobile Money and card payments are processed directly by MTN, Airtel, and our card payment provider; we do not store your Mobile Money PIN or full card details.
+              When you visit or place an order with ABBA, we collect information necessary to process your purchase, including your full name, delivery address, email address, and phone number. We contact you by phone to arrange payment, and the payment itself is processed by your Mobile Money provider. We never ask for or store your Mobile Money PIN.
             </p>
           </section>
 

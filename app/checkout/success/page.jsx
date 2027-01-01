@@ -37,7 +37,7 @@ export default function CheckoutSuccessPage() {
           </h1>
           <p className="text-sm sm:text-base text-charcoal/80 font-light max-w-xl mx-auto leading-relaxed">
             {order.pending
-              ? 'Your items are reserved. We will contact you by phone to complete payment by Mobile Money or card. Unpaid orders are released after 24 hours.'
+              ? 'Your items are reserved. We will call you to complete payment by Mobile Money. We never ask for your PIN. Unpaid orders are released after 24 hours.'
               : 'Your purchase has been received. A digital order receipt and confirmation has been dispatched to your email address.'}
           </p>
           {order.id && (
@@ -60,7 +60,8 @@ export default function CheckoutSuccessPage() {
           </div>
           <ul className="space-y-2 text-xs text-charcoal/80 font-light">
             <li className="flex items-center gap-2">
-              <span className="text-gold font-bold">1.</span> Atelier garment inspection & precision packaging.
+              <span className="text-gold font-bold">1.</span>{' '}
+              {order.pending ? 'We call you to arrange payment, then prepare your garments.' : 'Atelier garment inspection & precision packaging.'}
             </li>
             <li className="flex items-center gap-2">
               <span className="text-gold font-bold">2.</span> Our delivery rider calls you before arriving at your address.

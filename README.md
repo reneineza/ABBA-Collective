@@ -25,7 +25,7 @@ ABBA is a production-ready luxury faith-driven lifestyle e-commerce platform bui
 - **Currency**: Rwandan Francs (RWF)
 - **Delivery**: Rwanda only, priced by zone (Kigali City vs. other provinces) in `lib/utils/delivery.js`
 - **Addresses**: Province → District (all 30 districts) plus rider directions, in `lib/utils/rwanda.js`
-- **Payments**: MTN MoMo, Airtel Money, Visa / Mastercard (`lib/payments/paymentService.js` holds demo stubs to connect to a live gateway)
+- **Payments**: MTN MoMo and Airtel Money, arranged by phone after the order (`lib/payments/paymentService.js` holds stubs to connect to a live gateway)
 - **Phone numbers**: validated as Rwandan mobiles (MTN 078/079, Airtel 072/073)
 - **Dates**: day-month-year in Kigali time (`lib/utils/formatDate.js`)
 

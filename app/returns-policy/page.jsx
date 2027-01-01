@@ -37,7 +37,7 @@ export default function ReturnsPolicyPage() {
           <section className="space-y-2">
             <h2 className="font-serif-luxury text-2xl font-bold text-charcoal">3. Refunds</h2>
             <p>
-              Once we receive and inspect the returned garment, refunds are issued in Rwandan Francs (RWF) to your original payment method: the same MTN MoMo or Airtel Money number used at checkout, or the Visa / Mastercard used for the order.
+              Once we receive and inspect the returned garment, refunds are issued in Rwandan Francs (RWF) to your original payment method: the same MTN MoMo or Airtel Money number you paid from.
             </p>
             <p>
               Size exchanges are dispatched once the original garment has been received, subject to stock availability.

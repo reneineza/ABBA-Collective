@@ -21,7 +21,7 @@ export default function CheckoutPage() {
             Checkout Portal
           </h1>
           <p className="text-xs sm:text-sm text-charcoal/70 font-light">
-            Secure checkout with Mobile Money or card. Delivery across Rwanda.
+            Place your order now and we will call you to arrange Mobile Money payment. Delivery across Rwanda.
           </p>
         </div>
 

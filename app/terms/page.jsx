@@ -37,7 +37,7 @@ export default function TermsPage() {
           <section className="space-y-2">
             <h2 className="font-serif-luxury text-2xl font-bold text-charcoal">3. Payments</h2>
             <p>
-              We accept MTN MoMo, Airtel Money, and Visa / Mastercard cards. All payments are charged in Rwandan Francs (RWF). An order is confirmed once payment has been approved by your payment provider.
+              We accept MTN MoMo and Airtel Money. All payments are in Rwandan Francs (RWF). After you place an order, we call you to arrange payment; nothing is charged on this website. An order is confirmed once we have received your payment, and orders left unpaid for 24 hours are cancelled.
             </p>
           </section>
 

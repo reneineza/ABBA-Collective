@@ -55,7 +55,7 @@ export default function HomePage() {
                 ✦ Uncompromising Quality ✦
               </span>
               <h3 className="font-serif-luxury text-lg text-ivory font-bold">Master Craftsmanship</h3>
-              <p className="text-xs text-ivory/70 font-light">480 GSM custom organic milled textiles</p>
+              <p className="text-xs text-ivory/70 font-light">Heavyweight garments, made in Rwanda</p>
             </div>
             <div className="px-4 py-2 space-y-1">
               <span className="text-gold text-[10px] tracking-luxurious uppercase font-semibold block">

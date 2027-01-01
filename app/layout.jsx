@@ -15,7 +15,7 @@ import { SITE_URL } from '@/lib/config/site';
 export const metadata = {
   metadataBase: new URL(SITE_URL),
   title: 'ABBA | Identity Received. Grace Revealed.',
-  description: 'A premium faith-driven lifestyle apparel house based in Kigali, Rwanda, creating meaningful garments inspired by biblical identity. Delivery across Rwanda; pay with MTN MoMo, Airtel Money or card.',
+  description: 'A premium faith-driven lifestyle apparel house based in Kigali, Rwanda, creating meaningful garments inspired by biblical identity. Delivery across Rwanda; pay with MTN MoMo or Airtel Money.',
   keywords: 'ABBA, Christian clothing Rwanda, Kigali fashion brand, Rwanda clothing brand, faith-driven fashion, premium Christian apparel, biblical identity, made in Rwanda',
   openGraph: {
     title: 'ABBA | Identity Received. Grace Revealed.',

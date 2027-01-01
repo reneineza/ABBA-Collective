@@ -6,7 +6,7 @@ import Button from '@/components/Button';
 import { useAuth } from '@/lib/context/AuthContext';
 import { getBrowserClient } from '@/lib/supabase';
 import { formatDate } from '@/lib/utils/formatDate';
-import { Award, Gift, ArrowLeft, Star, ShoppingBag, Users, CheckCircle2 } from 'lucide-react';
+import { Award, Gift, ArrowLeft, Star, ShoppingBag, CheckCircle2 } from 'lucide-react';
 
 export default function LoyaltyRewardsPage() {
   const { user } = useAuth();
@@ -50,7 +50,7 @@ export default function LoyaltyRewardsPage() {
               Loyalty Rewards & Privilege
             </h1>
             <p className="text-xs sm:text-sm text-ivory/70 font-light max-w-lg">
-              Earn points with every garment order, review submission, and community referral.
+              Earn points with your garment orders and approved reviews.
             </p>
           </div>
 
@@ -69,7 +69,7 @@ export default function LoyaltyRewardsPage() {
           <h3 className="font-serif-luxury text-2xl font-bold text-charcoal">
             Ways to Earn Loyalty Rewards
           </h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="bg-ivory-light border border-charcoal/10 p-6 rounded-sm space-y-2">
               <ShoppingBag size={24} className="text-gold" />
               <h4 className="font-serif-luxury text-lg font-bold text-charcoal">Garment Purchases</h4>
@@ -79,11 +79,6 @@ export default function LoyaltyRewardsPage() {
               <Star size={24} className="text-gold" />
               <h4 className="font-serif-luxury text-lg font-bold text-charcoal">Product Reviews</h4>
               <p className="text-xs text-charcoal/70 font-light">Earn 100 points when your review of a garment you bought is approved.</p>
-            </div>
-            <div className="bg-ivory-light border border-charcoal/10 p-6 rounded-sm space-y-2">
-              <Users size={24} className="text-gold" />
-              <h4 className="font-serif-luxury text-lg font-bold text-charcoal">Ambassador Referrals</h4>
-              <p className="text-xs text-charcoal/70 font-light">Earn 150 points for every friend who places their first order.</p>
             </div>
           </div>
         </div>

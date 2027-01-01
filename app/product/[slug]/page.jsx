@@ -270,7 +270,7 @@ export default function ProductDetailPage({ params }) {
                 </div>
                 <div className="flex items-center gap-2">
                   <ShieldCheck size={15} className="text-gold" />
-                  <span>Ethical Custom Milled Textiles</span>
+                  <span>Made in Rwanda</span>
                 </div>
               </div>
             </div>
@@ -338,7 +338,7 @@ export default function ProductDetailPage({ params }) {
                 </p>
                 <div className="pt-4 border-t border-charcoal/10 space-y-2 text-xs text-charcoal/70">
                   <p>• <strong>Care Instructions:</strong> Machine wash cold with like colors. Lay flat to dry to preserve cotton fiber density and structure.</p>
-                  <p>• <strong>Sourcing:</strong> Ethically milled in Portugal with OEKO-TEX certified organic dyes.</p>
+                  <p>• <strong>Sourcing:</strong> Made in Rwanda.</p>
                 </div>
               </div>
             )}

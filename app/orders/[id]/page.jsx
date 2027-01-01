@@ -187,7 +187,7 @@ export default function OrderDetailPage({ params }) {
 
             <div className="space-y-2 text-xs text-right">
               <span className="text-gold font-semibold uppercase tracking-wider block">Payment Summary</span>
-              <p className="text-charcoal/80">Method: <strong>{order.payment_provider || 'Mobile Money / Card'}</strong></p>
+              <p className="text-charcoal/80">Method: <strong>{order.payment_provider || 'Mobile Money'}</strong></p>
               {order.subtotal != null && <p className="text-charcoal/80">Subtotal: {formatCurrency(order.subtotal)}</p>}
               {Number(order.discount_amount) > 0 && (
                 <p className="text-charcoal/80">

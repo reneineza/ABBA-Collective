@@ -11,7 +11,8 @@ import { subscribe, clientIp } from '@/lib/email/subscriptions';
 import { needsSecondFactor } from '@/lib/supabase/mfa';
 import { orderNumber, pointsForPurchase } from '@/lib/utils/orders';
 
-const PAYMENT_PROVIDERS = ['MTN MoMo', 'Airtel Money', 'Card'];
+// Payment is arranged by phone for now; add 'Card' back once card payments are set up
+const PAYMENT_PROVIDERS = ['MTN MoMo', 'Airtel Money'];
 const MAX_QUANTITY = 20;
 // Abuse limits: orders per visitor (IP address) and per email address in the last hour
 const MAX_ORDERS_PER_IP_PER_HOUR = 5;
@@ -88,7 +89,7 @@ export async function POST(request) {
   if (!getProvinceForDistrict(district)) return fail('Please choose your district for delivery.');
   if (!shippingAddress?.address_line) return fail('Please enter your street address.');
   if (!PAYMENT_PROVIDERS.includes(paymentProvider)) return fail('Please choose a payment method.');
-  if (paymentProvider !== 'Card' && !isPhoneOnNetwork(momoNumber, paymentProvider)) {
+  if (!isPhoneOnNetwork(momoNumber, paymentProvider)) {
     return fail(`Please enter a valid ${paymentProvider} number.`);
   }
 
@@ -162,7 +163,7 @@ export async function POST(request) {
     provider: paymentProvider,
     amount: total,
     customerEmail: email,
-    phoneNumber: paymentProvider !== 'Card' ? formatRwandaPhone(momoNumber) : undefined,
+    phoneNumber: formatRwandaPhone(momoNumber),
   });
   if (!payment.success) {
     await releaseStock();

@@ -117,10 +117,10 @@ export default function AboutPage() {
                 <Gem size={20} />
               </div>
               <h3 className="font-serif-luxury text-xl font-bold text-ivory">
-                1. Custom Milling
+                1. Made in Rwanda
               </h3>
               <p className="text-xs text-ivory/70 font-light leading-relaxed">
-                We custom-mill our heavy 480 GSM french terry cotton and Supima jersey in ethical mills, ensuring unmatched comfort, durability, and hand-feel.
+                Our garments are made in Rwanda from heavyweight fabrics chosen for comfort, durability, and hand-feel.
               </p>
             </div>
 

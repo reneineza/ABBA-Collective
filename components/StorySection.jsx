@@ -62,7 +62,7 @@ export default function StorySection() {
               </div>
               <div className="space-y-1">
                 <h4 className="font-serif-luxury text-lg font-bold text-charcoal">Master Craftsmanship</h4>
-                <p className="text-xs text-charcoal/70 font-light">Ethical sourcing & custom milled textiles.</p>
+                <p className="text-xs text-charcoal/70 font-light">Heavyweight garments, made in Rwanda.</p>
               </div>
             </div>
 
